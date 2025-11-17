@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gonue"
+version = "0.1.0"
+description = "Goal-oriented Neural Uncertainty Embedding"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+dependencies = [
+    "torch",
+    "torchvision",
+    "numpy",
+    "prettyPlot",
+    "black",
+    "isort",
+    "codespell",
+    "scikit-learn",
+    "pytest",
+    "optuna",
+    "corner",
+    "numpyro",
+    "ruamel.yaml",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
