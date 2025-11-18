@@ -61,11 +61,9 @@ jobs:
         working-directory: ${{github.workspace}}
 
     steps:
-      - name: Checkout Repository and Private Submodules
+      - name: Checkout Repository
         uses: actions/checkout@v4
         with:
-          token: ${{ secrets.GIT_TOKEN }}
-          submodules: recursive
           python-version: ${{matrix.python-version}}
       
       - name: Set up Python
