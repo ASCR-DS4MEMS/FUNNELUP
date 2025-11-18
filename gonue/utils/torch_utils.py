@@ -8,6 +8,18 @@ import torch
 from gonue import logger
 
 
+def to_logable(value):
+    if isinstance(value, torch.Tensor):
+        if value.requires_grad:
+            return float(value.detach())
+        else:
+            return float(value)
+    elif isinstance(value, np.ndarray):
+        return float(value)
+    elif isinstance(value, Real):
+        return value
+
+
 def get_num_parameters(model: torch.nn.Module):
     """
     Returns the number of trainable parameters in a model of type nn.Module
@@ -34,7 +46,6 @@ def get_device_type(enable_cuda=True, enable_mps=True):
 def prepare_log(log_folder):
     log_dir = Path(log_folder)
     log_dir.mkdir(parents=True, exist_ok=True)
-    # os.makedirs(log_folder, exist_ok=True)
     train_loss_filename = os.path.join(log_folder, "train_loss.csv")
     test_loss_filename = os.path.join(log_folder, "test_loss.csv")
     try:
@@ -45,11 +56,12 @@ def prepare_log(log_folder):
         os.remove(test_loss_filename)
     except:
         pass
+    header = "step;loss;mae_func_par;mae_out;mom1;mom2;unweighted_mae_func_par;unweighted_mae_out;unweighted_mom1;unweighted_mom2"
     f = open(train_loss_filename, "a+")
-    f.write("step;loss\n")
+    f.write(f"{header}\n")
     f.close()
     f = open(test_loss_filename, "a+")
-    f.write("step;loss\n")
+    f.write(f"{header}\n")
     f.close()
     return
 
@@ -58,78 +70,60 @@ def log_training(step, loss, log_folder, filename="loss.csv"):
     filename = os.path.join(log_folder, filename)
     f = open(filename, "a+")
     if not isinstance(loss, list):
-        try:
-            f.write(f"{int(step)};{loss.item()}\n")
-        except AttributeError:
-            f.write(f"{int(step)};{loss}\n")
+        f.write(f"{int(step)};{to_logable(loss)}\n")
     else:
-        try:
-            string_val = f"{int(step)}"
-            for element in loss:
-                string_val += f";{element.item()}"
-            string_val += "\n"
-            f.write(string_val)
-        except AttributeError:
-            string_val = f"{int(step)}"
-            for element in loss:
-                string_val += f";{element}"
-            string_val += "\n"
-            f.write(string_val)
+        string_val = f"{int(step)}"
+        for element in loss:
+            string_val += f";{to_logable(element)}"
+        string_val += "\n"
+        f.write(string_val)
     f.close()
     return
 
 
 def save_model(
-    step,
-    model,
-    optimizer=None,
-    device_type=None,
-    enable_cuda=True,
-    enable_mps=True,
-    log_folder=None,
-    bypass=None,
-    save_model_obj=False,
-    save_model_weights=True,
-    save_model_opt=True,
+    model: torch.nn.Module,
+    log_folder: str = ".",
+    step: int | str | None = "dummy",
+    suffix_bypass: str | None = None,
+    prefix: str = "model",
+    save_model_attributes: bool = True,
+    attributes_dict: dict | None = None,
 ):
     # Get current model device
     current_device = next(model.parameters()).device
 
-    if device_type is None:
-        device_type = get_device_type(enable_cuda, enable_mps)
-
-    if device_type == "cuda" or device_type == "mps":
-        model = model.to(torch.device("cpu"))
-    if bypass is None:
+    # Save model on cpu
+    model = model.to(torch.device("cpu"))
+    if suffix_bypass is None:
         suffix = f"{step}"
     else:
-        suffix = f"{bypass}"
+        suffix = f"{suffix_bypass}"
 
-    if save_model_weights or save_model_obj or save_model_opt:
-        log_dir = Path(log_folder)
-        log_dir.mkdir(parents=True, exist_ok=True)
+    logger.debug(f"Saving model at {log_folder}")
 
-    if save_model_weights:
-        torch.save(
-            model.state_dict(),
-            os.path.join(log_folder, f"model_{suffix}.pt"),
-        )
-    if optimizer is not None and save_model_opt:
-        torch.save(
-            optimizer.state_dict(),
-            os.path.join(log_folder, f"optimizer_{suffix}.pt"),
-        )
+    log_dir = Path(log_folder)
+    log_dir.mkdir(parents=True, exist_ok=True)
 
-    if save_model_obj:
-        with open(os.path.join(log_folder, "model.pkl"), "wb") as f:
-            pickle.dump(model, f)
+    # Save model weights
+    torch.save(
+        model.state_dict(),
+        os.path.join(log_folder, f"{prefix}_{suffix}.pt"),
+    )
 
     model = model.to(current_device)
 
+    if save_model_attributes:
+        with open(
+            os.path.join(log_folder, f"{prefix}_attributes.pkl"), "wb"
+        ) as f:
+            pickle.dump(attributes_dict, f)
 
-def load_model(
-    model, state_dict_file, device_type=None, enable_cuda=True, enable_mps=True
-):
+    # Put model back where it was
+    model = model.to(current_device)
+
+
+def load_model(model, state_dict_file, device_type=None):
     if not os.path.exists(state_dict_file):
         logger.warning(
             f"Tried to load model {state_dict_file}, but could not find it"
@@ -137,15 +131,5 @@ def load_model(
     else:
         logger.info(f"Loading model {state_dict_file}")
 
-        if device_type is None:
-            device_type = get_device_type(enable_cuda, enable_mps)
-        device = torch.device(device_type)
-        cpu_device = torch.device("cpu")
-
-        if device_type == "cuda" or device_type == "mps":
-            model = model.to(cpu_device)
-
-        model.load_state_dict(torch.load(state_dict_file, weights_only=True))
-        model.to(device)
-
+    model.load_state_dict(torch.load(state_dict_file, weights_only=True))
     return model

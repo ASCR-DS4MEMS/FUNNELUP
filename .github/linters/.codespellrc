@@ -1,0 +1,3 @@
+[codespell]
+skip = None, .git,,*.pdf,build,_build,__pycache__,Figures,assets,htmlcov, basicutilityc 
+ignore-words = .github/linters/.codespell-ignore-words

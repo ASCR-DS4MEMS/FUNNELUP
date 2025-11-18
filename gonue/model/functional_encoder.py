@@ -1,0 +1,515 @@
+import pickle
+
+import numpy as np
+import optuna
+import torch
+import torch.distributions as dist
+import torch.nn as nn
+import torch.nn.functional as F
+from prettyPlot.progressBar import print_progress_bar
+
+from gonue import logger
+from gonue.functions.functional_parameters_sampler import (
+    FunctionalParameterSamplerArray,
+    FunctionalParameterSamplerDistribution,
+)
+from gonue.functions.polynomial import Poly_RHS
+from gonue.model.blocks import *
+from gonue.utils.torch_utils import (
+    get_device_type,
+    get_num_parameters,
+    load_model,
+    log_training,
+    prepare_log,
+    save_model,
+    to_logable,
+)
+
+
+def mse_loss(output, target):
+    """
+    Custom mean squared error loss function.
+    output: Predicted values.
+    target: Ground truth labels.
+    """
+    loss = torch.mean((output - target) ** 2)
+    return loss
+
+
+def mae_loss(output, target):
+    """
+    Custom mean squared error loss function.
+    output: Predicted values.
+    target: Ground truth labels.
+    """
+    loss = torch.mean(torch.abs(output - target))
+    return loss
+
+
+def loss_fn(
+    input_par_batch,
+    batch_func_par,
+    pred_func_par,
+    functional_rhs,
+    weights=[1.0, 1.0, 1.0, 1.0],
+):
+    recons_par = mse_loss(batch_func_par, pred_func_par)
+    func_true = functional_rhs(batch_func_par, input_par_batch)
+    func_pred = functional_rhs(pred_func_par, input_par_batch)
+    recons_out = mse_loss(func_true, func_pred)
+    recons_mom1 = mse_loss(
+        torch.mean(func_true, dim=0), torch.mean(func_pred, dim=0)
+    )
+    recons_mom2 = mse_loss(
+        torch.std(func_true, dim=0), torch.std(func_pred, dim=0)
+    )
+
+    loss = (
+        recons_par * weights[0]
+        + recons_out * weights[1]
+        + recons_mom1 * weights[2]
+        + recons_mom2 * weights[3]
+    )
+    return (
+        loss,
+        recons_par * weights[0],
+        recons_out * weights[1],
+        recons_mom1 * weights[2],
+        recons_mom2 * weights[3],
+        recons_par,
+        recons_out,
+        recons_mom1,
+        recons_mom2,
+    )
+
+
+def learning_rate_schedule(epoch, epoch_end, lr_beg, lr_end):
+    epoch_delay = epoch_end // 10
+    if epoch < epoch_delay:
+        return lr_beg
+    else:
+        return lr_beg * (lr_end / lr_beg) ** (
+            min((epoch - epoch_delay) / epoch_end, 1.0)
+        )
+
+
+class Encoder(nn.Module):
+    def __init__(
+        self,
+        data_dim: int,
+        latent_dim: int,
+        hidden_units: list[int],
+        activation_name: str = "tanh",
+    ):
+        logger.info("Creating Encoder")
+        super(Encoder, self).__init__()
+
+        layers = []
+        last_unit = data_dim
+        for iunit, unit in enumerate(hidden_units):
+            layers.append(DenseBlock(last_unit, unit, activation_name))
+            last_unit = unit
+        layers.append(
+            DenseBlock(last_unit, latent_dim, activation_name="identity")
+        )
+
+        self.layers = nn.Sequential(*layers)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            x = self.layers(x)
+            return x
+
+
+class Decoder(nn.Module):
+    def __init__(
+        self,
+        data_dim: int,
+        latent_dim: int,
+        hidden_units: list[int],
+        activation_name: str = "tanh",
+    ):
+        logger.info("Creating Decoder")
+        super(Decoder, self).__init__()
+
+        layers = []
+        last_unit = latent_dim
+        for iunit, unit in enumerate(hidden_units):
+            layers.append(DenseBlock(last_unit, unit, activation_name))
+            last_unit = unit
+        layers.append(
+            DenseBlock(last_unit, data_dim, activation_name="identity")
+        )
+
+        self.layers = nn.Sequential(*layers)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            x = self.layers(x)
+            return x
+
+
+class FunctionalParametersEncoder(nn.Module):
+    def __init__(
+        self,
+        data_dim: int,
+        latent_dim: int,
+        hidden_units: list[int],
+        activation_name: str = "tanh",
+        loss_fn=mae_loss,
+    ):
+        super(FunctionalEncoder, self).__init__()
+        self.data_dim = data_dim
+        self.latent_dim = latent_dim
+        self.hidden_units = hidden_units
+        self.activation_name = activation_name
+        logger.info(
+            f"Creating functional parameters encoder ({self.data_dim} dim -> {self.latent_dim} dim)"
+        )
+        self.encoder = Encoder(
+            data_dim=self.data_dim,
+            latent_dim=self.latent_dim,
+            hidden_units=self.hidden_units,
+            activation_name=self.activation_name,
+        )
+        self.decoder = Decoder(
+            data_dim=self.data_dim,
+            latent_dim=self.latent_dim,
+            hidden_units=list(reversed(self.hidden_units)),
+            activation_name=self.activation_name,
+        )
+        self.loss_fn = loss_fn
+        assert self.loss_fn in [
+            mae_loss,
+            mse_loss,
+        ]
+        self.make_attribute_dict()
+
+    def make_attribute_dict(self):
+        self.attribute_dict = {
+            "data_dim": self.data_dim,
+            "latent_dim": self.latent_dim,
+            "hidden_units": self.hidden_units,
+            "activation_name": self.activation_name,
+        }
+
+    def forward(self, functional_parameters: torch.Tensor) -> torch.Tensor:
+        functional_parameters_encoded = self.encoder(functional_parameters)
+        functional_parameters_decoded = self.decoder(
+            functional_parameters_encoded
+        )
+        return functional_parameters_decoded
+
+    def step_fn(
+        self,
+        input_par_batch,
+        func_par_sampler,
+        batch_size_func_par,
+        loss_fn,
+        functional_rhs: Poly_RHS | None = None,
+    ):
+
+        batch_func_par = func_par_sampler.sample(batch_size_func_par)
+        pred_func_par = self(batch_func_par)
+        loss_info = loss_fn(
+            input_par_batch, batch_func_par, pred_func_par, functional_rhs
+        )
+        return loss_info
+
+    def train(
+        self,
+        train_data_loader: torch.utils.data.DataLoader,
+        num_epochs: int,
+        learning_rate: float,
+        learning_rate_end: float,
+        batch_size_functional_parameters: int,
+        functional_rhs: Poly_RHS | None = None,
+        functional_parameter_sampler: (
+            FunctionalParametersSamplerArray
+            | FunctionalParametersSamplerDistribution
+            | None
+        ) = None,
+        test_data_loader: torch.utils.data.DataLoader | None = None,
+        num_steps: int | None = None,
+        num_steps_test: int | None = None,
+        log_folder: str = "train_log",
+        log_freq: int = 100,
+        save_freq: int = 1000,
+        trial=None,
+    ):
+
+        # Device set up
+        device_type = get_device_type()
+        device = torch.device(device_type)
+
+        # Save the initial model and config
+        save_model(
+            step=0,
+            model=self,
+            log_folder=log_folder,
+            save_model_attributes=True,
+            attributes_dict=self.attributes_dict,
+        )
+
+        if learning_rate_end is None:
+            learning_rate_end = learning_rate / 100.0
+
+        print("Device = ", device)
+        model = model.to(device)
+
+        optimizer = torch.optim.Adamax(
+            model.parameters(), lr=learning_rate, weight_decay=1e-5
+        )
+        num_batch = len(train_data_loader)
+        model.train()
+
+        prepare_log(log_folder)
+        if num_steps is not None:
+            total_steps = num_steps
+            num_epochs = num_steps // num_batch + 1
+        else:
+            total_steps = num_batch * num_epochs
+        # train
+        print_progress_bar(
+            0,
+            total_steps,
+            prefix=f"Loss = ? Step 0 / {total_steps} ",
+            suffix="Complete",
+            length=50,
+        )
+
+        for epoch in range(num_epochs):
+            # Set LR for this epoch
+            for param_group in optimizer.param_groups:
+                param_group["lr"] = learning_rate_schedule(
+                    epoch,
+                    num_epochs * 3 // 4,
+                    learning_rate,
+                    learning_rate_end,
+                )
+
+            for step, batch in enumerate(train_data_loader):
+                current_step = epoch * num_batch + (step + 1)
+                # Reinitialize grads
+                optimizer.zero_grad()
+                batch_input_parameters = batch[0]
+                batch_functional_parameters = (
+                    functional_parameter_sampler.sample(
+                        batch_size_functional_parameters
+                    )
+                )
+                # Compute loss
+                try:
+                    loss_info = self.step_fn(
+                        input_par_batch=batch[0],
+                        func_par_sampler=functional_parameter_sampler,
+                        batch_size_func_par=batch_size_functional_parameters,
+                        loss_fn=loss_fn,
+                        functional_rhs=functional_rhs,
+                    )
+
+                    loss = loss_info[0]
+                    loss_recons_func_par = loss_info[1]
+                    loss_recons_out = loss_info[2]
+                    loss_mean = loss_info[3]
+                    loss_var = loss_info[4]
+                    unweighted_loss_recons_func_par = loss_info[5]
+                    unweighted_loss_recons_out = loss_info[6]
+                    unweighted_loss_mean = loss_info[7]
+                    unweighted_loss_var = loss_info[8]
+
+                    # Do backprop and optimizer step
+                    if ~(torch.isnan(loss) | torch.isinf(loss)):
+                        loss.backward()
+                        optimizer.step()
+                except (torch.OutOfMemoryError, RuntimeError) as err:
+                    if trial is not None:
+                        # Make sure hyper par tuning can proceed
+                        raise optuna.exceptions.TrialPruned()
+                    else:
+                        raise err
+
+                logged = False
+                if current_step % save_freq == 0:
+                    logged = True
+                    log_training(
+                        current_step,
+                        list(loss_info),
+                        log_folder,
+                        filename="train_loss.csv",
+                    )
+                    save_model(
+                        step=current_step,
+                        model=self,
+                        log_folder=log_folder,
+                        save_model_attributes=False,
+                    )
+                elif current_step % log_freq == 0 and not logged:
+                    log_training(
+                        current_step,
+                        list(loss_info),
+                        log_folder,
+                        filename="train_loss.csv",
+                    )
+                    log_prefix = f"Loss = {to_logable(loss):.4g}"
+                    log_prefix += f" FP = {to_logable(loss_recons_func_par)/to_logable(loss):.2f}"
+                    log_prefix += f" O = {to_logable(loss_recons_out)/to_logable(loss):.2f}"
+                    log_prefix += (
+                        f" M1 = {to_logable(loss_mean)/to_logable(loss):.2f}"
+                    )
+                    log_prefix += (
+                        f" M2 = {to_logable(loss_var)/to_logable(loss):.2f}"
+                    )
+                    log_prefix += f" Step = {current_step} / {total_steps}"
+
+                    print_progress_bar(
+                        current_step,
+                        total_steps,
+                        prefix=log_prefix,
+                        suffix="Complete",
+                        length=50,
+                    )
+
+                if current_step >= total_steps:
+                    break
+                if trial is not None:
+                    # Handle pruning based on the intermediate value.
+                    if (
+                        trial.should_prune()
+                        or np.isnan(loss.item())
+                        or np.isinf(loss.item())
+                    ):
+                        raise optuna.exceptions.TrialPruned()
+
+            if test_data_loader is not None:
+                test_loss = self.compute_test_loss(
+                    test_data_loader=test_data_loader,
+                    func_par_sampler=functional_parameter_sampler,
+                    batch_size_func_par=batch_size_functional_parameters,
+                    loss_fn=loss_fn,
+                    functional_rhs=functional_rhs,
+                    num_steps=num_steps_test,
+                    verbose=False,
+                )
+                log_training(
+                    current_step,
+                    list(test_loss),
+                    log_folder,
+                    filename="test_loss.csv",
+                )
+                model.train()
+            else:
+                test_loss = None
+            if trial is not None:
+                if test_loss is not None:
+                    trial.report(test_loss, epoch)
+                # Handle pruning based on the intermediate value.
+                if trial.should_prune():
+                    raise optuna.exceptions.TrialPruned()
+
+        save_model(
+            step=total_steps,
+            model=self,
+            log_folder=log_folder,
+            suffix_bypass="final",
+        )
+
+    def compute_test_loss(
+        self,
+        test_data_loader: torch.utils.data.DataLoader,
+        num_steps: int | None = None,
+        func_par_sampler=None,
+        batch_size_func_par=None,
+        loss_fn=None,
+        functional_rhs=None,
+        num_steps=None,
+        verbose=True,
+    ):
+        # Device set up
+        device_type = get_device_type()
+        device = torch.device(device_type)
+        if verbose:
+            print("Device = ", device)
+
+        model = model.to(device)
+        num_batch_test = len(test_data_loader)
+        model.eval()
+        if num_steps is not None:
+            total_steps = num_steps
+        else:
+            total_steps = num_batch_test
+
+        loss_ave = 0
+        loss_recons_func_par_ave = 0
+        loss_recons_out_ave = 0
+        loss_mean_ave = 0
+        loss_var_ave = 0
+        u_loss_recons_func_par_ave = 0
+        u_loss_recons_out_ave = 0
+        u_loss_mean_ave = 0
+        u_loss_var_ave = 0
+        num_el = 0
+        with torch.no_grad():
+            for step, batch in enumerate(test_data_loader):
+                current_step = step + 1
+                loss_info = self.step_fn(
+                    input_par_batch=batch[0],
+                    func_par_sampler=func_par_sampler,
+                    batch_size_func_par=batch_size_func_par,
+                    loss_fn=loss_fn,
+                    functional_rhs=functional_rhs,
+                )
+                loss = loss_info[0]
+                loss_recons_func_par = loss_info[1]
+                loss_recons_out = loss_info[2]
+                loss_mean = loss_info[3]
+                loss_var = loss_info[4]
+                unweighted_loss_recons_func_par = loss_info[5]
+                unweighted_loss_recons_out = loss_info[6]
+                unweighted_loss_mean = loss_info[7]
+                unweighted_loss_var = loss_info[8]
+
+                loss_ave += to_logable(loss) * batch.shape[0]
+                loss_recons_func_par_ave += (
+                    to_logable(loss_recons_func_par) * batch.shape[0]
+                )
+                loss_recons_out_ave += (
+                    to_logable(loss_recons_out) * batch.shape[0]
+                )
+                loss_mean_ave += to_logable(loss_mean) * batch.shape[0]
+                loss_var_ave += to_logable(loss_var) * batch.shape[0]
+                u_loss_recons_func_par_ave += (
+                    to_logable(unweighted_loss_recons_func_par)
+                    * batch.shape[0]
+                )
+                u_loss_recons_out_ave += (
+                    to_logable(unweighted_loss_recons_out) * batch.shape[0]
+                )
+                u_loss_mean_ave += (
+                    to_logable(unweighted_loss_mean) * batch.shape[0]
+                )
+                u_loss_var_ave += (
+                    to_logable(unweighted_loss_var) * batch.shape[0]
+                )
+
+                num_el += batch_in.shape[0]
+                if current_step >= total_steps:
+                    break
+            loss_ave /= num_el
+            loss_recons_func_par_ave /= num_el
+            loss_recons_out_ave /= num_el
+            loss_mean_ave /= num_el
+            loss_var_ave /= num_el
+            u_loss_recons_func_par_ave /= num_el
+            u_loss_recons_out_ave /= num_el
+            u_loss_mean_ave /= num_el
+            u_loss_var_ave /= num_el
+        return (
+            loss_ave,
+            loss_recons_func_par_ave,
+            loss_recons_out_ave,
+            loss_mean_ave,
+            loss_var_ave,
+            u_loss_recons_func_par_ave,
+            u_loss_recons_out_ave,
+            u_loss_mean_ave,
+            u_loss_var_ave,
+        )
