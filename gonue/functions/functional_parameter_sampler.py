@@ -15,7 +15,7 @@ class FunctionalParameterSamplerArray(torch.nn.Module):
         random_indices = torch.randint(
             0, self.num_posterior_samples, (num_samples,)
         )
-        return self.posterior_samples[random_indices]
+        return self.posterior_samples[random_indices].reshape(num_samples, -1)
 
 
 class FunctionalParameterSamplerDistribution(torch.nn.Module):
