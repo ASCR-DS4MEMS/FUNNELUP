@@ -46,7 +46,7 @@ def mae_loss(output, target):
     return loss
 
 
-def loss_fn(
+def moment_match_loss(
     input_par_batch,
     batch_func_par,
     pred_func_par,
@@ -154,7 +154,7 @@ class FunctionalParametersEncoder(nn.Module):
         latent_dim: int,
         hidden_units: list[int],
         activation_name: str = "tanh",
-        loss_fn=mae_loss,
+        loss_fn=moment_match_loss,
     ):
         super(FunctionalEncoder, self).__init__()
         self.data_dim = data_dim
@@ -177,10 +177,7 @@ class FunctionalParametersEncoder(nn.Module):
             activation_name=self.activation_name,
         )
         self.loss_fn = loss_fn
-        assert self.loss_fn in [
-            mae_loss,
-            mse_loss,
-        ]
+        assert self.loss_fn in [moment_match_loss]
         self.make_attribute_dict()
 
     def make_attribute_dict(self):
@@ -205,12 +202,17 @@ class FunctionalParametersEncoder(nn.Module):
         batch_size_func_par,
         loss_fn,
         functional_rhs: Poly_RHS | None = None,
+        loss_weights=list[float],
     ):
 
         batch_func_par = func_par_sampler.sample(batch_size_func_par)
         pred_func_par = self(batch_func_par)
         loss_info = loss_fn(
-            input_par_batch, batch_func_par, pred_func_par, functional_rhs
+            input_par_batch,
+            batch_func_par,
+            pred_func_par,
+            functional_rhs,
+            loss_weights,
         )
         return loss_info
 
@@ -234,6 +236,7 @@ class FunctionalParametersEncoder(nn.Module):
         log_freq: int = 100,
         save_freq: int = 1000,
         trial=None,
+        loss_weights: list[float] = [1.0, 1.0, 1.0, 1.0],
     ):
 
         # Device set up
@@ -304,6 +307,7 @@ class FunctionalParametersEncoder(nn.Module):
                         batch_size_func_par=batch_size_functional_parameters,
                         loss_fn=loss_fn,
                         functional_rhs=functional_rhs,
+                        loss_weights=loss_weights,
                     )
 
                     loss = loss_info[0]
@@ -388,6 +392,7 @@ class FunctionalParametersEncoder(nn.Module):
                     functional_rhs=functional_rhs,
                     num_steps=num_steps_test,
                     verbose=False,
+                    loss_weights=loss_weights,
                 )
                 log_training(
                     current_step,
@@ -422,6 +427,7 @@ class FunctionalParametersEncoder(nn.Module):
         functional_rhs=None,
         num_steps=None,
         verbose=True,
+        loss_weights=[1.0, 1.0, 1.0, 1.0],
     ):
         # Device set up
         device_type = get_device_type()
@@ -456,6 +462,7 @@ class FunctionalParametersEncoder(nn.Module):
                     batch_size_func_par=batch_size_func_par,
                     loss_fn=loss_fn,
                     functional_rhs=functional_rhs,
+                    loss_weights=loss_weights,
                 )
                 loss = loss_info[0]
                 loss_recons_func_par = loss_info[1]
