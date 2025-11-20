@@ -3,9 +3,7 @@ import torch
 from gonue import logger
 
 
-def torch_polyval(
-    coeffs: torch.Tensor | np.ndarray, x: torch.Tensor
-) -> torch.Tensor:
+def torch_polyval(coeffs: torch.Tensor, x: torch.Tensor) -> torch.Tensor:
     """
     Do np.polyval in pytorch via horner's rule
     https://discuss.pytorch.org/t/polynomial-evaluation-by-horner-rule/67124
@@ -28,15 +26,21 @@ def torch_polyval(
 
 
 class Poly_RHS(torch.nn.Module):
-    def __init__(self, function_parameters: torch.Tensor | None):
+    def __init__(self):
 
         logger.info("Creating Poly RHS function")
         super(Poly_RHS, self).__init__()
 
     def simple_forward(
-        function_parameters: torch.Tensor, input_parameters: torch.Tensor
+        self, function_parameters: torch.Tensor, input_parameters: torch.Tensor
     ) -> torch.Tensor:
-        return torch.polyval(function_parameters, input_parameters)
+        if len(input_parameters.shape) == 2:
+            assert input_parameters.shape[1] == 1
+            return torch_polyval(function_parameters, input_parameters[:, 0])
+        elif len(input_parameters.shape) == 1:
+            return torch_polyval(function_parameters, input_parameters)
+        else:
+            raise NotImplementedError
 
     def forward(
         self,
@@ -44,11 +48,16 @@ class Poly_RHS(torch.nn.Module):
         input_parameters: torch.Tensor,
     ) -> torch.Tensor:
         """
-        functional_parameters: (N, d1)
-        input_parameters: (M, d2)
+        functional_parameters should be of shape (N, d)
+        input_parameters should be of shape (M,)
         """
+
+        assert len(functional_parameters.shape) == 2
+        assert len(input_parameters.shape) == 2
+        assert input_parameters.shape[1] == 1
+
         coeffs = functional_parameters[:, None, :]  # becomes (N, 1, d1)
-        x = input_parameters[None, :, :]  # becomes (1, M, d2)
+        x = input_parameters[None, :, 0]  # becomes (1, M)
 
         # Vectorized polynomial evaluation
         y = torch_polyval(coeffs, x)
