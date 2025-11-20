@@ -1,5 +1,6 @@
 import os
 import pickle
+from numbers import Real
 from pathlib import Path
 
 import numpy as np

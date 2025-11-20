@@ -34,7 +34,13 @@ class Poly_RHS(torch.nn.Module):
     def simple_forward(
         self, function_parameters: torch.Tensor, input_parameters: torch.Tensor
     ) -> torch.Tensor:
-        return torch_polyval(function_parameters, input_parameters)
+        if len(input_parameters.shape) == 2:
+            assert input_parameters.shape[1] == 1
+            return torch_polyval(function_parameters, input_parameters[:, 0])
+        elif len(input_parameters.shape) == 1:
+            return torch_polyval(function_parameters, input_parameters)
+        else:
+            raise NotImplementedError
 
     def forward(
         self,
@@ -47,10 +53,11 @@ class Poly_RHS(torch.nn.Module):
         """
 
         assert len(functional_parameters.shape) == 2
-        assert len(input_parameters.shape) == 1
+        assert len(input_parameters.shape) == 2
+        assert input_parameters.shape[1] == 1
 
         coeffs = functional_parameters[:, None, :]  # becomes (N, 1, d1)
-        x = input_parameters[None, :]  # becomes (1, M)
+        x = input_parameters[None, :, 0]  # becomes (1, M)
 
         # Vectorized polynomial evaluation
         y = torch_polyval(coeffs, x)

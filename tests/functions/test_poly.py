@@ -34,7 +34,7 @@ def test_batch_polyval():
     coeff_stack = np.vstack((coeff1, coeff2))
 
     poly_torch = polyfunc.forward(
-        torch.from_numpy(coeff_stack), torch.from_numpy(x)
+        torch.from_numpy(coeff_stack), torch.from_numpy(x.reshape(-1, 1))
     ).numpy()
 
     assert np.amax(abs(poly_target1 - poly_torch[0, :])) < 1e-12
