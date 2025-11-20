@@ -75,7 +75,13 @@ def plot_functions(model):
     plt.plot(x, true_func[0, :], color="b", alpha=0.2, label="true functions")
     for i in range(min(model_val.shape[0], 1000)):
         plt.plot(x_val, model_val[i, :], color="k", alpha=0.2)
-    plt.plot(x_val, model_val[0, :], color="k", alpha=0.2, label="generated functions")
+    plt.plot(
+        x_val,
+        model_val[0, :],
+        color="k",
+        alpha=0.2,
+        label="generated functions",
+    )
     pretty_labels("x", "value", fontname="Times", fontsize=16, grid=False)
     pretty_legend(fontname="Times", fontsize=16)
     os.makedirs("Figures", exist_ok=True)
@@ -84,7 +90,9 @@ def plot_functions(model):
     plt.close()
 
     fig = plt.figure()
-    plt.plot(x, np.mean(true_func, axis=0), linewidth=3, color="b", label="true")
+    plt.plot(
+        x, np.mean(true_func, axis=0), linewidth=3, color="b", label="true"
+    )
     plt.plot(
         x,
         np.std(true_func, axis=0) + np.mean(true_func, axis=0),
@@ -100,7 +108,13 @@ def plot_functions(model):
         color="b",
     )
 
-    plt.plot(x_val, np.mean(model_val, axis=0), linewidth=3, color="k", label="generated")
+    plt.plot(
+        x_val,
+        np.mean(model_val, axis=0),
+        linewidth=3,
+        color="k",
+        label="generated",
+    )
     plt.plot(
         x,
         np.std(model_val, axis=0) + np.mean(model_val, axis=0),

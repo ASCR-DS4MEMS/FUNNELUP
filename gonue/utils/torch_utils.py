@@ -7,6 +7,7 @@ import numpy as np
 import torch
 
 from gonue import logger
+from gonue.model.loss import moment_match_loss, wass_loss
 
 
 def to_logable(value):
@@ -44,7 +45,7 @@ def get_device_type(enable_cuda=True, enable_mps=True):
     return device_type
 
 
-def prepare_log(log_folder):
+def prepare_log(log_folder, loss_fn=moment_match_loss):
     log_dir = Path(log_folder)
     log_dir.mkdir(parents=True, exist_ok=True)
     train_loss_filename = os.path.join(log_folder, "train_loss.csv")
@@ -57,7 +58,10 @@ def prepare_log(log_folder):
         os.remove(test_loss_filename)
     except:
         pass
-    header = "step;loss;mae_func_par;mae_out;mom1;mom2;unweighted_mae_func_par;unweighted_mae_out;unweighted_mom1;unweighted_mom2"
+    if loss_fn == moment_match_loss:
+        header = "step;loss;mae_func_par;mae_out;mom1;mom2;unweighted_mae_func_par;unweighted_mae_out;unweighted_mom1;unweighted_mom2"
+    elif loss_fn == wass_loss:
+        header = "step;loss;mae_func_par;mae_out;wass;unweighted_mae_func_par;unweighted_mae_out;unweighted_wass"
     f = open(train_loss_filename, "a+")
     f.write(f"{header}\n")
     f.close()
@@ -114,7 +118,7 @@ def save_model(
 
     model = model.to(current_device)
 
-    if save_model_attributes:
+    if save_model_attributes and attributes_dict is not None:
         with open(
             os.path.join(log_folder, f"{prefix}_attributes.pkl"), "wb"
         ) as f:

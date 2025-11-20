@@ -9,7 +9,10 @@ from gonue.functions.functional_parameters_sampler import (
     FunctionalParametersSamplerArray,
 )
 from gonue.functions.polynomial import Poly_RHS
-from gonue.model.functional_encoder import FunctionalParametersEncoder
+from gonue.model.functional_encoder import (
+    FunctionalParametersEncoder,
+    wass_loss,
+)
 
 
 def make_posterior(data_dim):
@@ -69,20 +72,19 @@ if __name__ == "__main__":
         latent_dim=1,
         hidden_units=[128, 64, 32],
         activation_name="tanh",
+        loss_fn=wass_loss,
     )
-    train_data_loader, test_data_loader = make_data_input_loader(
-        batch_size=128
-    )
+    train_data_loader, test_data_loader = make_data_input_loader(batch_size=32)
     model.train_model(
         train_data_loader=train_data_loader,
         num_epochs=100,
         learning_rate=1e-4,
-        batch_size_functional_parameters=128,
+        batch_size_functional_parameters=1024,
         functional_rhs=Poly_RHS(),
         functional_parameters_sampler=func_param_sampler,
         test_data_loader=test_data_loader,
         log_folder="train_log",
         log_freq=100,
         save_freq=1000,
-        loss_weights=[0.0, 0.0, 1.0, 1.0],
+        loss_weights=[0.0, 0.0, 1.0, 0.0],
     )
