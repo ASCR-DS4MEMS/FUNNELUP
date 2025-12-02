@@ -50,7 +50,7 @@ def make_data_input_loader(batch_size=128):
 def plot_functions():
     fig = plt.figure()
     x = np.linspace(0, 1, 100)
-    post_params = make_posterior()
+    post_params = make_posterior(data_dim=5)
     fig = plt.figure()
     for i in range(min(post_params.shape[0], 1000)):
         plt.plot(x, np.polyval(post_params[i, :], x), color="b", alpha=0.2)
@@ -65,7 +65,7 @@ if __name__ == "__main__":
     posterior = make_posterior(data_dim)
     func_param_sampler = FunctionalParametersSamplerArray(posterior)
     model = FunctionalParametersEncoder(
-        data_dim=5,
+        data_dim=data_dim,
         latent_dim=1,
         hidden_units=[128, 64, 32],
         activation_name="tanh",
