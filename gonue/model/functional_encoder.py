@@ -73,6 +73,7 @@ class Decoder(nn.Module):
         latent_dim: int,
         hidden_units: list[int],
         activation_name: str = "tanh",
+        final_activation_name: str = "identity",
     ):
         logger.info("Creating Decoder")
         super(Decoder, self).__init__()
@@ -83,7 +84,9 @@ class Decoder(nn.Module):
             layers.append(DenseBlock(last_unit, unit, activation_name))
             last_unit = unit
         layers.append(
-            DenseBlock(last_unit, data_dim, activation_name="identity")
+            DenseBlock(
+                last_unit, data_dim, activation_name=final_activation_name
+            )
         )
 
         self.layers = nn.Sequential(*layers)
@@ -102,6 +105,7 @@ class FunctionalParametersEncoder(nn.Module):
         latent_dim: int,
         hidden_units: list[int],
         activation_name: str = "tanh",
+        final_activation_name: str = "identity",
         loss_fn=moment_match_loss,
     ):
         super(FunctionalParametersEncoder, self).__init__()
@@ -109,6 +113,7 @@ class FunctionalParametersEncoder(nn.Module):
         self.latent_dim = latent_dim
         self.hidden_units = hidden_units
         self.activation_name = activation_name
+        self.final_activation_name = final_activation_name
         logger.info(
             f"Creating functional parameters encoder ({self.data_dim} dim -> {self.latent_dim} dim)"
         )
@@ -123,6 +128,7 @@ class FunctionalParametersEncoder(nn.Module):
             latent_dim=self.latent_dim,
             hidden_units=list(reversed(self.hidden_units)),
             activation_name=self.activation_name,
+            final_activation_name=self.final_activation_name,
         )
 
         self.loss_fn = loss_fn
@@ -135,6 +141,7 @@ class FunctionalParametersEncoder(nn.Module):
             "latent_dim": self.latent_dim,
             "hidden_units": self.hidden_units,
             "activation_name": self.activation_name,
+            "final_activation_name": self.final_activation_name,
         }
 
     def forward(self, functional_parameters: torch.Tensor) -> torch.Tensor:
