@@ -51,7 +51,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         dyyU: torch.Tensor,
         nu_tilde: torch.Tensor,
         dynutT: torch.Tensor,
-    ):
+    ) -> torch.Tensor:
         nuT = self.get_nuT(nu_tilde)
         return 1.0 + (self.nu + nuT) * dyyU + dynutT * dyU
 
@@ -61,7 +61,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         dyU: torch.Tensor,
         nu_tilde: torch.Tensor,
         y: torch.Tensor,
-    ):
+    ) -> torch.Tensor:
         nuT = self.get_nuT(nu_tilde)
         S_tilde = (
             dyU
