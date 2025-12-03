@@ -46,17 +46,6 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         temp = (nu_tilde / self.nu) ** 3
         return nu_tilde * (temp / (temp + 7.1**3))
 
-    def get_dUdt(
-        self,
-        U: torch.Tensor,
-        dyU: torch.Tensor,
-        dyyU: torch.Tensor,
-        nu_tilde: torch.Tensor,
-        dynutT: torch.Tensor,
-    ) -> torch.Tensor:
-        nuT = self.get_nuT(nu_tilde)
-        return 1.0 + (self.nu + nuT) * dyyU + dynutT * dyU
-
     def get_Pnu(
         self,
         cb1: torch.Tensor,
@@ -83,7 +72,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         nu_tilde: torch.Tensor,
         y: torch.Tensor,
     ) -> torch.Tensor:
-        nuT = self.nuT(nu_tilde)
+        nuT = self.get_nuT(nu_tilde)
         S_tilde = (
             dyU
             + (-(nu_tilde**2) / (self.nu + nuT) + nu_tilde)
@@ -108,9 +97,10 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         nu_tilde: torch.Tensor,
         dynu: torch.Tensor,
         dyynu: torch.Tensor,
+        y: torch.Tensor,
     ) -> torch.Tensor:
         return (
-            self.get_Pnu(cb1=cb1, dyU=dyU, nu_tilde=nu_tilde)
+            self.get_Pnu(cb1=cb1, dyU=dyU, nu_tilde=nu_tilde, y = y)
             - self.get_Enu(
                 sigmav=sigmav,
                 cb1=cb1,
@@ -119,6 +109,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
                 cw3=cw3,
                 dyU=dyU,
                 nu_tilde=nu_tilde,
+                y = y
             )
             + 1.0
             / sigmav
@@ -143,9 +134,6 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         cw2 = function_parameters[:, 3]
         cw3 = function_parameters[:, 4]
 
-        dUdt = self.get_dUdt(
-            U=U, dyU=dyU, dyyU=dyyU, nu_tilde=nu_tilde, dynutT=dynutT
-        )
         dnudt = self.get_dnudt(
             sigmav=sigmav,
             cb1=cb1,
@@ -157,8 +145,9 @@ class SpalartAllmaras_RHS(torch.nn.Module):
             nu_tilde=nu_tilde,
             dynu=dynu,
             dyynu=dyynu,
+            y = y
         )
-        return torch.cat([dUdt, dnudt])
+        return dnudt
 
     # def forward(
     #    self,
