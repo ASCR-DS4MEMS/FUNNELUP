@@ -37,7 +37,9 @@ class RationalPoly_RHS(torch.nn.Module):
                 function_parameters, input_parameters[:, 0]
             )
         elif len(input_parameters.shape) == 1:
-            return torch_rational_polyval(function_parameters, input_parameters)
+            return torch_rational_polyval(
+                function_parameters, input_parameters
+            )
         else:
             raise NotImplementedError
 
