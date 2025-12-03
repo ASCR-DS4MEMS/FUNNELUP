@@ -17,7 +17,7 @@ def test_batched():
         i = idx // N
         j = idx % N
         out_ind = model.simple_forward(states[i].unsqueeze(0), params[j].unsqueeze(0))
-        assert torch.allclose(out_mn[idx], out_ind, atol=1e-6), f"Mismatch at state {i}, param {j}"
+        assert torch.allclose(out_mn[idx], out_ind, atol=1e-12), f"Mismatch at state {i}, param {j}"
 
 if __name__ == "__main__":
     test_batched()
