@@ -5,10 +5,10 @@ def test_batched():
     M  = 3
     N  = 2
 
-    states = torch.randn(M, 8)
+    states = torch.randn(M, 6)
     params = torch.randn(N, 5)
 
-    states_mn = states.unsqueeze(1).expand(M, N, 8).reshape(M*N, 8)
+    states_mn = states.unsqueeze(1).expand(M, N, 6).reshape(M*N, 6)
     params_mn = params.unsqueeze(0).expand(M, N, 5).reshape(M*N, 5)
     model = SpalartAllmaras_RHS(Re_tau_round=5200)
     out_mn = model.simple_forward(states_mn, params_mn)

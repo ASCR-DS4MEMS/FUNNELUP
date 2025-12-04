@@ -30,12 +30,10 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         # Input Parameters order
         # 0: U
         # 1: dyU
-        # 2: dyyU
-        # 3: nu_tilde
-        # 4: dynutT
-        # 5: y
-        # 6: dynu
-        # 7: dyynu
+        # 2: nu_tilde
+        # 3: y
+        # 4: dynu
+        # 5: dyynu
 
     def get_cw1(
         self, sigmav: torch.Tensor, cb1: torch.Tensor, cb2: torch.Tensor
@@ -121,12 +119,10 @@ class SpalartAllmaras_RHS(torch.nn.Module):
     ) -> torch.Tensor:
         U = input_parameters[:, 0]
         dyU = input_parameters[:, 1]
-        dyyU = input_parameters[:, 2]
-        nu_tilde = input_parameters[:, 3]
-        dynutT = input_parameters[:, 4]
-        y = input_parameters[:, 5]
-        dynu = input_parameters[:, 6]
-        dyynu = input_parameters[:, 7]
+        nu_tilde = input_parameters[:, 2]
+        y = input_parameters[:, 3]
+        dynu = input_parameters[:, 4]
+        dyynu = input_parameters[:, 5]
 
         sigmav = function_parameters[:, 0]
         cb1 = function_parameters[:, 1]
