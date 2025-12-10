@@ -117,6 +117,11 @@ class SpalartAllmaras_RHS(torch.nn.Module):
     def simple_forward(
         self, input_parameters: torch.Tensor, function_parameters: torch.Tensor
     ) -> torch.Tensor:
+        """
+        Function parameters is (N, 5)
+        Input parameters is (N, 6)
+        Returns (N,)
+        """
         U = input_parameters[:, 0]
         dyU = input_parameters[:, 1]
         nu_tilde = input_parameters[:, 2]
@@ -129,6 +134,42 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         cb2 = function_parameters[:, 2]
         cw2 = function_parameters[:, 3]
         cw3 = function_parameters[:, 4]
+
+        dnudt = self.get_dnudt(
+            sigmav=sigmav,
+            cb1=cb1,
+            cb2=cb2,
+            cw2=cw2,
+            cw3=cw3,
+            U=U,
+            dyU=dyU,
+            nu_tilde=nu_tilde,
+            dynu=dynu,
+            dyynu=dyynu,
+            y=y,
+        )
+        return dnudt
+
+    def forward(
+        self, input_parameters: torch.Tensor, function_parameters: torch.Tensor
+    ) -> torch.Tensor:
+        """
+        Function parameters is (N, 5)
+        Input parameters is (M, 6)
+        Returns (N,M)
+        """
+        U = input_parameters[None, :, 0]
+        dyU = input_parameters[None, :, 1]
+        nu_tilde = input_parameters[None, :, 2]
+        y = input_parameters[None, :, 3]
+        dynu = input_parameters[None, :, 4]
+        dyynu = input_parameters[None, :, 5]
+
+        sigmav = function_parameters[:, None, 0]
+        cb1 = function_parameters[:, None, 1]
+        cb2 = function_parameters[:, None, 2]
+        cw2 = function_parameters[:, None, 3]
+        cw3 = function_parameters[:, None, 4]
 
         dnudt = self.get_dnudt(
             sigmav=sigmav,
