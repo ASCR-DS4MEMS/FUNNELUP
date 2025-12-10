@@ -1,30 +1,58 @@
+import numpy as np
 import torch
 
 from gonue.functions.sa import SpalartAllmaras_RHS
 
 
-def test_batched():
+def test_simple_sa():
+
+    safunc = SpalartAllmaras_RHS(Re_tau_round=5200)
+
+    input_parameters = torch.from_numpy(
+        np.random.uniform(low=-10, high=10, size=(42, 6))
+    )
+    function_parameters = torch.from_numpy(
+        np.random.uniform(low=-10, high=10, size=(42, 5))
+    )
+
+    output = safunc.simple_forward(input_parameters, function_parameters)
+    assert output.shape == (42,)
+
+
+def test_batched_sa():
+    """
+    Needs to return a N x M matrix
+    N being the number of function parameters
+    M being the number of input parameters
+    """
+
+    safunc = SpalartAllmaras_RHS(Re_tau_round=5200)
+
     M = 3
     N = 2
 
-    states = torch.randn(M, 6)
-    params = torch.randn(N, 5)
+    function_parameters = torch.from_numpy(
+        np.random.uniform(low=-10, high=10, size=(N, 5))
+    )
+    input_parameters = torch.from_numpy(
+        np.random.uniform(low=-10, high=10, size=(M, 6))
+    )
 
-    states_mn = states.unsqueeze(1).expand(M, N, 6).reshape(M * N, 6)
-    params_mn = params.unsqueeze(0).expand(M, N, 5).reshape(M * N, 5)
-    model = SpalartAllmaras_RHS(Re_tau_round=5200)
-    out_mn = model.simple_forward(states_mn, params_mn)
+    output = safunc.forward(input_parameters, function_parameters)
 
-    for idx in range(M * N):
-        i = idx // N
-        j = idx % N
-        out_ind = model.simple_forward(
-            states[i].unsqueeze(0), params[j].unsqueeze(0)
-        )
-        assert torch.allclose(
-            out_mn[idx], out_ind, atol=1e-12
-        ), f"Mismatch at state {i}, param {j}"
+    assert output.shape == (N, M)
+
+    output1 = safunc.simple_forward(
+        input_parameters, function_parameters[0, :][None, :].repeat([M, 1])
+    )
+    output2 = safunc.simple_forward(
+        input_parameters, function_parameters[1, :][None, :].repeat([M, 1])
+    )
+
+    assert torch.allclose(output[0, :], output1, atol=1e-12)
+    assert torch.allclose(output[1, :], output2, atol=1e-12)
 
 
 if __name__ == "__main__":
-    test_batched()
+    test_simple_sa()
+    test_batched_sa()
