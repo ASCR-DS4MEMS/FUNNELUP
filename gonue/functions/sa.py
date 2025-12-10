@@ -98,7 +98,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         y: torch.Tensor,
     ) -> torch.Tensor:
         return (
-            self.get_Pnu(cb1=cb1, dyU=dyU, nu_tilde=nu_tilde, y = y)
+            self.get_Pnu(cb1=cb1, dyU=dyU, nu_tilde=nu_tilde, y=y)
             - self.get_Enu(
                 sigmav=sigmav,
                 cb1=cb1,
@@ -107,7 +107,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
                 cw3=cw3,
                 dyU=dyU,
                 nu_tilde=nu_tilde,
-                y = y
+                y=y,
             )
             + 1.0
             / sigmav
@@ -141,7 +141,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
             nu_tilde=nu_tilde,
             dynu=dynu,
             dyynu=dyynu,
-            y = y
+            y=y,
         )
         return dnudt
 

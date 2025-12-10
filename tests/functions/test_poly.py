@@ -21,6 +21,11 @@ def test_simple_polyval():
 
 
 def test_batch_polyval():
+    """
+    Needs to return a N x M matrix
+    N being the number of function parameters
+    M being the number of inpute parameters
+    """
 
     polyfunc = Poly_RHS()
 
@@ -31,11 +36,14 @@ def test_batch_polyval():
     poly_target1 = np.polyval(coeff1, x)
     poly_target2 = np.polyval(coeff2, x)
 
+    # N=2
     coeff_stack = np.vstack((coeff1, coeff2))
-
+    # M=100
     poly_torch = polyfunc.forward(
         torch.from_numpy(coeff_stack), torch.from_numpy(x.reshape(-1, 1))
     ).numpy()
+
+    assert poly_torch.shape == (2, 100)
 
     assert np.amax(abs(poly_target1 - poly_torch[0, :])) < 1e-12
     assert np.amax(abs(poly_target2 - poly_torch[1, :])) < 1e-12
