@@ -24,7 +24,7 @@ def test_batch_polyval():
     """
     Needs to return a N x M matrix
     N being the number of function parameters
-    M being the number of inpute parameters
+    M being the number of input parameters
     """
 
     polyfunc = Poly_RHS()
