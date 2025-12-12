@@ -2,7 +2,6 @@ import torch
 
 from gonue import logger
 
-
 class SpalartAllmaras_RHS(torch.nn.Module):
     def __init__(self, Re_tau_round=5200):
         logger.info("Creating SA RHS function")
@@ -44,7 +43,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         temp = (nu_tilde / self.nu) ** 3
         return nu_tilde * (temp / (temp + 7.1**3))
 
-    def get_Pnu(
+    def get_Pnu_unstable(
         self,
         cb1: torch.Tensor,
         dyU: torch.Tensor,
@@ -57,9 +56,46 @@ class SpalartAllmaras_RHS(torch.nn.Module):
             + (-(nu_tilde**2) / (self.nu + nuT) + nu_tilde)
             / (self.kappa * y) ** 2
         )
-        return cb1 * S_tilde * nu_tilde
+        Pnu = cb1 * S_tilde * nu_tilde
+        return Pnu
 
-    def get_Enu(
+    def get_Pnu(
+        self,
+        cb1: torch.Tensor,
+        dyU: torch.Tensor,
+        nu_tilde: torch.Tensor,
+        y: torch.Tensor,
+        eps: float = 1e-8,
+    ) -> torch.Tensor:
+        nuT = self.get_nuT(nu_tilde)
+        S_tilde = self.get_S_tilde(
+            cb1=cb1, dyU=dyU, nu_tilde=nu_tilde, y=y, eps=eps
+        )
+        Pnu = cb1 * S_tilde * nu_tilde
+        return Pnu
+
+    def get_S_tilde(
+        self,
+        cb1: torch.Tensor,
+        dyU: torch.Tensor,
+        nu_tilde: torch.Tensor,
+        y: torch.Tensor,
+        eps: float = 1e-8,
+    ) -> torch.Tensor:
+
+        nuT = self.get_nuT(nu_tilde)
+        # Safe S tilde, avoid divisions by 0
+        denom_ky = (self.kappa * y) ** 2
+        denom_ky = torch.clamp(denom_ky, min=eps)
+        denom_nu = torch.clamp(self.nu + nuT, min=eps)
+        term = -(nu_tilde * nu_tilde) / denom_nu + nu_tilde
+        S_tilde = dyU + term / denom_ky
+        S_tilde = torch.where(
+            S_tilde.abs() < eps, torch.full_like(S_tilde, eps), S_tilde
+        )
+        return S_tilde
+
+    def get_Enu_unstable(
         self,
         sigmav: torch.Tensor,
         cb1: torch.Tensor,
@@ -83,6 +119,66 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         Enu = torch.sign(y) * cw1 * (nu_tilde / y) ** 2 * f
         return Enu
 
+    def get_Enu(
+        self,
+        sigmav: torch.Tensor,
+        cb1: torch.Tensor,
+        cb2: torch.Tensor,
+        cw2: torch.Tensor,
+        cw3: torch.Tensor,
+        dyU: torch.Tensor,
+        nu_tilde: torch.Tensor,
+        y: torch.Tensor,
+        eps: float = 1e-8,
+    ) -> torch.Tensor:
+
+        def safe_pow_frac(x, power, eps=1e-8):
+            # Make sure x is positive
+            x = torch.clamp(x, min=eps, max=1e12)
+            return torch.exp(torch.log(x) * power)
+
+        def pow6_stable(x, eps=1e-8):
+            # Make sure we don't divide stuff by 0
+            return (x * x + eps).pow(3)
+
+        nuT = self.get_nuT(nu_tilde)
+        cw1 = self.get_cw1(sigmav=sigmav, cb1=cb1, cb2=cb2)
+
+        # Safe S tilde, avoid divisions by 0
+        denom_ky = (self.kappa * y) ** 2
+        denom_ky = torch.clamp(denom_ky, min=eps)
+        denom_nu = torch.clamp(self.nu + nuT, min=eps)
+        term = -(nu_tilde * nu_tilde) / denom_nu + nu_tilde
+        S_tilde = dyU + term / denom_ky
+        S_tilde = torch.where(
+            S_tilde.abs() < eps, torch.full_like(S_tilde, eps), S_tilde
+        )
+
+        # R compute
+        r = torch.sign(y) * nu_tilde / (S_tilde * denom_ky)
+        r = torch.clamp(r, min=-1e6, max=1e6)
+
+        # Compute g
+        r6 = pow6_stable(r)
+        g = r + cw2 * (r6 - r)
+        g = torch.clamp(g, min=-1e6, max=1e6)
+
+        # Compute f = g * ((1 + c^6)/(c^6 + g^6))^(1/6)
+        c6 = pow6_stable(cw3)
+        g6 = pow6_stable(g)
+        numerator = 1.0 + c6
+        denominator = c6 + g6 + eps
+        ratio = numerator / denominator
+        f = g * safe_pow_frac(ratio, 1.0 / 6.0)
+
+        #  (nu_tilde / y) ** 2
+        y_safe = torch.clamp(y, min=eps)
+        nt_y_sq = (nu_tilde / y_safe) ** 2
+
+        Enu = torch.sign(y) * cw1 * nt_y_sq * f
+
+        return Enu
+
     def get_dnudt(
         self,
         sigmav: torch.Tensor,
@@ -96,6 +192,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         dynu: torch.Tensor,
         dyynu: torch.Tensor,
         y: torch.Tensor,
+        eps: float = 1e-8,
     ) -> torch.Tensor:
         return (
             self.get_Pnu(cb1=cb1, dyU=dyU, nu_tilde=nu_tilde, y=y)
@@ -110,12 +207,14 @@ class SpalartAllmaras_RHS(torch.nn.Module):
                 y=y,
             )
             + 1.0
-            / sigmav
+            / torch.where(
+                sigmav.abs() < eps, torch.full_like(sigmav, eps), sigmav
+            )
             * ((self.nu + nu_tilde) * dyynu + (1.0 + cb2) * dynu**2)
         )
 
     def simple_forward(
-        self, input_parameters: torch.Tensor, function_parameters: torch.Tensor
+        self, function_parameters: torch.Tensor, input_parameters: torch.Tensor
     ) -> torch.Tensor:
         """
         Function parameters is (N, 5)
@@ -151,7 +250,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         return dnudt
 
     def forward(
-        self, input_parameters: torch.Tensor, function_parameters: torch.Tensor
+        self, function_parameters: torch.Tensor, input_parameters: torch.Tensor
     ) -> torch.Tensor:
         """
         Function parameters is (N, 5)
@@ -184,26 +283,6 @@ class SpalartAllmaras_RHS(torch.nn.Module):
             dyynu=dyynu,
             y=y,
         )
+
+        # assert not torch.isnan(dnudt).any()
         return dnudt
-
-    # def forward(
-    #    self,
-    #    functional_parameters: torch.Tensor,
-    #    input_parameters: torch.Tensor,
-    # ) -> torch.Tensor:
-    #    """
-    #    functional_parameters should be of shape (N, d)
-    #    input_parameters should be of shape (M,)
-    #    """
-
-    #    assert len(functional_parameters.shape) == 2
-    #    assert len(input_parameters.shape) == 2
-    #    assert input_parameters.shape[1] == 1
-
-    #    coeffs = functional_parameters[:, None, :]  # becomes (N, 1, d1)
-    #    x = input_parameters[None, :, 0]  # becomes (1, M)
-
-    #    # Vectorized polynomial evaluation
-    #    y = torch_polyval(coeffs, x)
-
-    #    return y
