@@ -14,6 +14,7 @@ from gonue.functions.functional_parameters_sampler import (
     FunctionalParametersSamplerDistribution,
 )
 from gonue.functions.polynomial import Poly_RHS
+from gonue.functions.sa import SpalartAllmaras_RHS
 from gonue.model.blocks import *
 from gonue.model.loss import *
 from gonue.utils.torch_utils import (
@@ -160,7 +161,7 @@ class FunctionalParametersEncoder(nn.Module):
         func_par_sampler,
         batch_size_func_par,
         loss_fn,
-        functional_rhs: Poly_RHS | None = None,
+        functional_rhs: Poly_RHS | SpalartAllmaras_RHS | None = None,
         loss_weights=list[float],
     ):
 
@@ -183,7 +184,7 @@ class FunctionalParametersEncoder(nn.Module):
         learning_rate: float,
         learning_rate_end: float | None = None,
         batch_size_functional_parameters: int = 128,
-        functional_rhs: Poly_RHS | None = None,
+        functional_rhs: Poly_RHS | SpalartAllmaras_RHS | None = None,
         functional_parameters_sampler: (
             FunctionalParametersSamplerArray
             | FunctionalParametersSamplerDistribution
@@ -293,6 +294,14 @@ class FunctionalParametersEncoder(nn.Module):
                     # Do backprop and optimizer step
                     if ~(torch.isnan(loss) | torch.isinf(loss)):
                         loss.backward()
+
+                        # print("Gradients before optimizer.step():")
+                        # for name, param in self.named_parameters():
+                        #    if param.grad is not None:
+                        #        print(f"Layer: {name} | Gradient norm: {param.grad.norm().item()}")
+                        #    else:
+                        #        print(f"Layer: {name} | Gradient is None")
+
                         optimizer.step()
                 except (torch.OutOfMemoryError, RuntimeError) as err:
                     if trial is not None:
