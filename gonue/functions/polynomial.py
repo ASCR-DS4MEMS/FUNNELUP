@@ -49,7 +49,8 @@ class Poly_RHS(torch.nn.Module):
     ) -> torch.Tensor:
         """
         functional_parameters should be of shape (N, d)
-        input_parameters should be of shape (M,)
+        input_parameters should be of shape (M,1)
+        returns a (N, M) array
         """
 
         assert len(functional_parameters.shape) == 2
@@ -62,4 +63,5 @@ class Poly_RHS(torch.nn.Module):
         # Vectorized polynomial evaluation
         y = torch_polyval(coeffs, x)
 
+        # assert not torch.isnan(y).any()
         return y
