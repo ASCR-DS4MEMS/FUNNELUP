@@ -15,6 +15,7 @@ from gonue.model.functional_encoder import (
 )
 from gonue.utils.torch_utils import load_model
 
+
 def make_posterior():
     return np.load("model_mcmc9/samples.npz")["samples"][:, :5]
 
@@ -94,7 +95,7 @@ if __name__ == "__main__":
     train_data_loader, test_data_loader = make_data_input_loader(
         batch_size=256
     )
-    model = load_model(model, os.path.join("train_log_save","model_20000.pt"))
+    model = load_model(model, os.path.join("train_log_save", "model_20000.pt"))
     model.train_model(
         train_data_loader=train_data_loader,
         num_epochs=1000,

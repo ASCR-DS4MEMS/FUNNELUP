@@ -2,6 +2,7 @@ import torch
 
 from gonue import logger
 
+
 class SpalartAllmaras_RHS(torch.nn.Module):
     def __init__(self, Re_tau_round=5200):
         logger.info("Creating SA RHS function")

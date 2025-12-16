@@ -87,7 +87,8 @@ def plot_pdf_encoded(model):
     posterior = make_posterior()
     encoded = model.encoder(torch.Tensor(posterior)).detach().numpy()
     fig = plt.figure()
-    plt.hist(encoded)
+    plt.hist(encoded, bins=30)
+    pretty_labels("P'", "", fontname="Times", fontsize=16, grid=False)
     plt.savefig("Figures/encoded_hist.png")
     plt.savefig("Figures/encoded_hist.pdf")
     plt.close()
@@ -99,7 +100,7 @@ def get_pdf_encoded(model):
     return np.mean(encoded), np.std(encoded)
 
 
-#def model_eval(model):
+# def model_eval(model):
 #    mean_encoded, std_encoded = get_pdf_encoded(model)
 #    gen_encoded = np.random.normal(
 #        mean_encoded, std_encoded, size=(10000, model.latent_dim)
@@ -123,22 +124,20 @@ def get_pdf_encoded(model):
 #        true_values.numpy(),
 #    )
 
+
 def model_eval(model):
-    #mean_encoded, std_encoded = get_pdf_encoded(model)
-    #gen_encoded = np.random.normal(
-    #    mean_encoded, std_encoded, size=(10000, model.latent_dim)
-    #)
-    #gen_decoded = model.decoder(torch.Tensor(gen_encoded).float())
+
     posterior = make_posterior()
     gen_decoded = model.decoder(model.encoder(torch.Tensor(posterior)))
 
-    #encoded = model.encoder(torch.Tensor(posterior)).detach().numpy()
-    #mean_encoded = np.mean(encoded, axis=0)
-    #std_encoded = np.std(encoded, axis=0)
-    #gen_encoded = np.random.normal(
+    # This is the normal approximztion
+    # encoded = model.encoder(torch.Tensor(posterior)).detach().numpy()
+    # mean_encoded = np.mean(encoded, axis=0)
+    # std_encoded = np.std(encoded, axis=0)
+    # gen_encoded = np.random.normal(
     #    mean_encoded, std_encoded, size=(10000, model.latent_dim)
-    #)
-    #gen_decoded = model.decoder(torch.Tensor(gen_encoded).float())
+    # )
+    # gen_decoded = model.decoder(torch.Tensor(gen_encoded).float())
 
     rhs_func = SpalartAllmaras_RHS(Re_tau_round=5200)
     input_parameters = make_input_parameters()
@@ -156,6 +155,7 @@ def model_eval(model):
         values.detach().numpy(),
         true_values.numpy(),
     )
+
 
 def plot_functions(model):
     from utils import conditional_average
@@ -178,8 +178,9 @@ def plot_functions(model):
 
     nbins = 32
     fig, axes = plt.subplots(
-        1, x_val.shape[1], figsize=(x_val.shape[1] * 4, 3)
+        2, x_val.shape[1] // 2, figsize=(x_val.shape[1] * 4 // 2, 3 * 2)
     )
+    axes = axes.flatten()
     for i in range(x_val.shape[1]):
         gen_mean_x_cond, gen_mean_y_cond = conditional_average(
             x_val[:, i], gen_mean, nbins=nbins
@@ -299,8 +300,96 @@ def plot_functions(model):
     # plt.savefig("Figures/mom_eval.pdf")
 
 
+def plot_new_posterior(model):
+    import corner
+
+    os.makedirs("Figures", exist_ok=True)
+    posterior = make_posterior()
+    encoded = model.encoder(torch.Tensor(posterior))
+    decoded = model.decoder(encoded).detach().numpy()
+    param_names = [
+        r"$\sigma_v$",
+        r"$c_{b,1}$",
+        r"$c_{b,2}$",
+        r"$c_{w,2}$",
+        r"$c_{w,3}$",
+    ]
+
+    # Corner plot
+    ranges = []
+    for ipar, name in enumerate(param_names):
+        ranges.append(
+            (
+                posterior[:, ipar].min(),
+                posterior[:, ipar].max(),
+            )
+        )
+    ranges_dec = []
+    for ipar, name in enumerate(param_names):
+        ranges_dec.append(
+            (
+                decoded[:, ipar].min(),
+                decoded[:, ipar].max(),
+            )
+        )
+
+    # Main figure with 1×2 “slots”
+    fig = plt.figure(figsize=(20, 10))
+    subfigs = fig.subfigures(1, 2, wspace=0.08)
+    plt.rcParams["font.family"] = "Times"
+    # Left corner plot
+    # ax_left = subfigs[0].subplots(3, 3)  # for 3-D corner plot
+    corner.corner(
+        posterior,
+        truths=None,
+        labels=param_names,
+        bins=50,
+        range=ranges,
+        fig=subfigs[0],
+        fontsize=20,
+    )
+    # Right corner plot
+    # ax_right = subfigs[1].subplots(3, 3)
+    corner.corner(
+        decoded,
+        truths=None,
+        labels=param_names,
+        bins=50,
+        range=ranges_dec,
+        fig=subfigs[1],
+        fontsize=20,
+    )
+    for sf in subfigs:
+        for ax in sf.axes:
+            # Tick size
+            ax.tick_params(labelsize=15)
+
+            # Only end ticks
+            if len(ax.get_xticks()) > 0:
+                xt = ax.get_xticks()
+                ax.set_xticks([xt[0], xt[-1]])
+            if len(ax.get_yticks()) > 0:
+                yt = ax.get_yticks()
+                ax.set_yticks([yt[0], yt[-1]])
+
+            # Larger x/y labels
+            if ax.get_xlabel():
+                ax.set_xlabel(ax.get_xlabel(), fontsize=20)
+            if ax.get_ylabel():
+                ax.set_ylabel(ax.get_ylabel(), fontsize=20)
+
+            # Larger diagonal text (titles)
+            if ax.get_title():
+                ax.set_title(ax.get_title(), fontsize=20)
+
+    plt.savefig(f"Figures/moments_comp.png")
+    plt.savefig(f"Figures/moments_comp.pdf")
+    plt.close()
+
+
 if __name__ == "__main__":
     model = make_model("train_log_save")
     plot_loss("train_log_save")
     plot_pdf_encoded(model)
     plot_functions(model)
+    plot_new_posterior(model)
