@@ -7,7 +7,7 @@ name = "gonue"
 version = "0.1.0"
 description = "Goal-oriented Neural Uncertainty Embedding"
 license = { file = "LICENSE" }
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "torch",
     "torchvision",
