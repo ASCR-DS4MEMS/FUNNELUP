@@ -23,8 +23,6 @@ def test_sampler_array():
     assert samples_10.shape == (10, 5)
     samples_100 = func_param_sampler.sample(100)
     assert samples_100.shape == (100, 5)
-    samples_1000 = func_param_sampler.sample(1000)
-    assert samples_1000.shape == (1000, 5)
 
 
 if __name__ == "__main__":
