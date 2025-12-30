@@ -67,6 +67,32 @@ class Encoder(nn.Module):
         return x
 
 
+class Bounder(nn.Module):
+    def __init__(
+        self,
+        data_dim: int,
+        min_bounds: torch.Tensor,
+        max_bounds: torch.Tensor,
+    ):
+        logger.info("Creating Bounder")
+        super(Bounder, self).__init__()
+        self.min_bounds = min_bounds
+        self.max_bounds = max_bounds
+        assert self.min_bounds.shape == (data_dim,)
+        assert self.max_bounds.shape == (data_dim,)
+        logger.info(f"\tBounding {data_dim} parameters")
+        for i in range(data_dim):
+            logger.info(
+                f"\t\t{i}: [{self.min_bounds[i]}, {self.max_bounds[i]}]"
+            )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        self.min_bounds = self.min_bounds.to(x.device)
+        self.max_bounds = self.max_bounds.to(x.device)
+        x_bounded = self.min_bounds + x * (self.max_bounds - self.min_bounds)
+        return x_bounded
+
+
 class Decoder(nn.Module):
     def __init__(
         self,
@@ -75,6 +101,8 @@ class Decoder(nn.Module):
         hidden_units: list[int],
         activation_name: str = "tanh",
         final_activation_name: str = "identity",
+        min_bounds: torch.Tensor | None = None,
+        max_bounds: torch.Tensor | None = None,
     ):
         logger.info("Creating Decoder")
         super(Decoder, self).__init__()
@@ -84,11 +112,22 @@ class Decoder(nn.Module):
         for iunit, unit in enumerate(hidden_units):
             layers.append(DenseBlock(last_unit, unit, activation_name))
             last_unit = unit
-        layers.append(
-            DenseBlock(
-                last_unit, data_dim, activation_name=final_activation_name
+        if final_activation_name.lower() != "bounded":
+            layers.append(
+                DenseBlock(
+                    last_unit, data_dim, activation_name=final_activation_name
+                )
             )
-        )
+            self.bounder = nn.Identity()
+        else:
+            assert min_bounds is not None
+            assert max_bounds is not None
+            layers.append(
+                DenseBlock(last_unit, data_dim, activation_name="sigmoid")
+            )
+            self.bounder = Bounder(
+                data_dim=data_dim, min_bounds=min_bounds, max_bounds=max_bounds
+            )
 
         self.layers = nn.Sequential(*layers)
 
@@ -96,6 +135,7 @@ class Decoder(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         x = self.layers(x)
+        x = self.bounder(x)
         return x
 
 
@@ -108,6 +148,8 @@ class FunctionalParametersEncoder(nn.Module):
         activation_name: str = "tanh",
         final_activation_name: str = "identity",
         loss_fn=moment_match_loss,
+        min_bounds: torch.Tensor | None = None,
+        max_bounds: torch.Tensor | None = None,
     ):
         super(FunctionalParametersEncoder, self).__init__()
         self.data_dim = data_dim
@@ -115,6 +157,8 @@ class FunctionalParametersEncoder(nn.Module):
         self.hidden_units = hidden_units
         self.activation_name = activation_name
         self.final_activation_name = final_activation_name
+        self.min_bounds = min_bounds
+        self.max_bounds = max_bounds
         logger.info(
             f"Creating functional parameters encoder ({self.data_dim} dim -> {self.latent_dim} dim)"
         )
@@ -130,6 +174,8 @@ class FunctionalParametersEncoder(nn.Module):
             hidden_units=list(reversed(self.hidden_units)),
             activation_name=self.activation_name,
             final_activation_name=self.final_activation_name,
+            min_bounds=self.min_bounds,
+            max_bounds=self.max_bounds,
         )
 
         self.loss_fn = loss_fn
@@ -143,6 +189,8 @@ class FunctionalParametersEncoder(nn.Module):
             "hidden_units": self.hidden_units,
             "activation_name": self.activation_name,
             "final_activation_name": self.final_activation_name,
+            "min_bounds": self.min_bounds,
+            "max_bounds": self.max_bounds,
         }
 
     def forward(self, functional_parameters: torch.Tensor) -> torch.Tensor:

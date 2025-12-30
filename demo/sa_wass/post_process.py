@@ -388,8 +388,8 @@ def plot_new_posterior(model):
 
 
 if __name__ == "__main__":
-    model = make_model("train_log_save")
-    plot_loss("train_log_save")
+    model = make_model("train_log")
+    plot_loss("train_log")
     plot_pdf_encoded(model)
     plot_functions(model)
     plot_new_posterior(model)
