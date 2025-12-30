@@ -27,8 +27,8 @@ def test_batch_polyval():
     M being the number of input parameters
     """
 
-    d=10
-    M=20
+    d = 10
+    M = 20
 
     polyfunc = Poly_RHS()
 
