@@ -120,6 +120,35 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         Enu = torch.sign(y) * cw1 * (nu_tilde / y) ** 2 * f
         return Enu
 
+    def get_dnudt_unstable(
+        self,
+        sigmav: torch.Tensor,
+        cb1: torch.Tensor,
+        cb2: torch.Tensor,
+        cw2: torch.Tensor,
+        cw3: torch.Tensor,
+        U: torch.Tensor,
+        dyU: torch.Tensor,
+        nu_tilde: torch.Tensor,
+        dynu: torch.Tensor,
+        dyynu: torch.Tensor,
+        y: torch.Tensor,
+    ) -> torch.Tensor:
+        return (
+            self.get_Pnu_unstable(cb1=cb1, dyU=dyU, nu_tilde=nu_tilde, y=y)
+            - self.get_Enu_unstable(
+                sigmav=sigmav,
+                cb1=cb1,
+                cb2=cb2,
+                cw2=cw2,
+                cw3=cw3,
+                dyU=dyU,
+                nu_tilde=nu_tilde,
+                y=y,
+            )
+            + 1.0 / sigmav * ((self.nu + nu_tilde) * dyynu + (1.0 + cb2) * dynu**2)
+        )
+
     def get_Enu(
         self,
         sigmav: torch.Tensor,
