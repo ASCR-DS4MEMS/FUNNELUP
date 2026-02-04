@@ -61,13 +61,16 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         dyU: torch.Tensor,
         nu_tilde: torch.Tensor,
         y: torch.Tensor,
+        eps: float = 1e-8,
     ) -> torch.Tensor:
+
         nuT = self.get_nuT(nu_tilde)
-        S_tilde = (
-            dyU
-            + (-(nu_tilde**2) / (self.nu + nuT) + nu_tilde)
-            / (self.kappa * y) ** 2
-        )
+        # Mask for y > 0 to avoid division by zero
+        mask = y > eps
+        S_tilde = torch.zeros_like(dyU)
+        S_tilde[mask] = dyU[mask] \
+            + (-(nu_tilde[mask]**2) / (self.nu + nuT[mask]) + nu_tilde[mask]) \
+            / (self.kappa * y[mask]) ** 2
         Pnu = cb1 * S_tilde * nu_tilde
         return Pnu
 
@@ -117,18 +120,27 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         dyU: torch.Tensor,
         nu_tilde: torch.Tensor,
         y: torch.Tensor,
+        eps: float = 1e-8,
     ) -> torch.Tensor:
+
         nuT = self.get_nuT(nu_tilde)
-        S_tilde = (
-            dyU
-            + (-(nu_tilde**2) / (self.nu + nuT) + nu_tilde)
-            / (self.kappa * y) ** 2
-        )
-        r = torch.sign(y) * nu_tilde / (S_tilde * (self.kappa * y) ** 2)
+        # Mask for y > 0 to avoid division by zero
+        mask = y > eps
+
+        S_tilde = torch.zeros_like(dyU)
+        S_tilde[mask] = dyU[mask] \
+            + (-(nu_tilde[mask]**2) / (self.nu + nuT[mask]) + nu_tilde[mask]) \
+            / (self.kappa * y[mask]) ** 2
+
+        r = torch.zeros_like(y)
+        r[mask] = nu_tilde[mask] / (S_tilde[mask] * (self.kappa * y[mask]) ** 2)
+
         g = r + cw2 * (r**6 - r)
         f = g * ((1.0 + cw3**6) / (cw3**6 + g**6)) ** (1.0 / 6.0)
         cw1 = self.get_cw1(sigmav=sigmav, cb1=cb1, cb2=cb2)
-        Enu = torch.sign(y) * cw1 * (nu_tilde / y) ** 2 * f
+
+        Enu = torch.zeros_like(y)
+        Enu[mask] = cw1 * (nu_tilde[mask] / y[mask]) ** 2 * f[mask]
         return Enu
 
     def get_dnudt_unstable(
