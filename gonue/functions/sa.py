@@ -44,6 +44,17 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         temp = (nu_tilde / self.nu) ** 3
         return nu_tilde * (temp / (temp + 7.1**3))
 
+    def get_dUdt(
+        self,
+        dyU: torch.Tensor,
+        dyyU: torch.Tensor,
+        nu_tilde: torch.Tensor,
+        dynuT: torch.Tensor,
+    ) -> torch.Tensor:
+        nuT = self.get_nuT(nu_tilde)
+        dUdt = 1.0 + (self.nu + nuT) * dyyU + dynuT * dyU
+        return dUdt
+
     def get_Pnu_unstable(
         self,
         cb1: torch.Tensor,
