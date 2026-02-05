@@ -23,7 +23,7 @@ class TestSAComparison:
         Re_tau = 5200
         torch_model = SpalartAllmaras_RHS(Re_tau_round=Re_tau)
         numpy_model = SpalartAllmaras(Re_tau_round=Re_tau)
-        eps = 1e-35
+        eps = 1e-8
         return torch_model, numpy_model, eps
 
     @pytest.fixture
