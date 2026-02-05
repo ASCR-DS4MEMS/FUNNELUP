@@ -185,12 +185,12 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         eps: float = 1e-8,
     ) -> torch.Tensor:
 
-        def safe_pow_frac(x, power, eps=1e-8):
+        def safe_pow_frac(x, power, eps=eps):
             # Make sure x is positive
             x = torch.clamp(x, min=eps, max=1e12)
             return torch.exp(torch.log(x) * power)
 
-        def pow6_stable(x, eps=1e-8):
+        def pow6_stable(x, eps=eps):
             # Make sure we don't divide stuff by 0
             return (x * x + eps).pow(3)
 
@@ -248,7 +248,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         eps: float = 1e-8,
     ) -> torch.Tensor:
         return (
-            self.get_Pnu(cb1=cb1, dyU=dyU, nu_tilde=nu_tilde, y=y)
+            self.get_Pnu(cb1=cb1, dyU=dyU, nu_tilde=nu_tilde, y=y, eps=eps)
             - self.get_Enu(
                 sigmav=sigmav,
                 cb1=cb1,
@@ -258,6 +258,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
                 dyU=dyU,
                 nu_tilde=nu_tilde,
                 y=y,
+                eps=eps,
             )
             + 1.0
             / torch.where(
