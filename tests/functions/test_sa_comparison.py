@@ -89,7 +89,7 @@ class TestSAComparison:
         np.testing.assert_allclose(dUdt_torch[mask], dUdt_numpy[mask],
                                    rtol=1e-8, atol=1e-12)
 
-    def test_get_S_tilde_unstable(self, setup_models, setup_test_data):
+    def test_get_S_tilde(self, setup_models, setup_test_data):
         torch_model, numpy_model = setup_models
         data = setup_test_data
 
@@ -138,6 +138,33 @@ class TestSAComparison:
         np.testing.assert_allclose(Pnu_torch[mask], Pnu_numpy[mask],
                                    rtol=1e-8, atol=1e-12)
 
+    @pytest.mark.xfail(reason="Stable version intentionally differs from reference due to numerical stability modifications")
+    def test_get_Pnu_stable_differs(self, setup_models, setup_test_data):
+        torch_model, numpy_model = setup_models
+        data = setup_test_data
+
+        dyU = data['dyU']
+        nu_tilde = data['nu_tilde']
+        Y = data['Y']
+        cb1 = numpy_model.cb1
+
+        Pnu_numpy = numpy_model.get_Pnu(dyU, nu_tilde)
+
+        dyU_torch = torch.from_numpy(dyU).double()
+        nu_tilde_torch = torch.from_numpy(nu_tilde).double()
+        Y_torch = torch.from_numpy(Y).double()
+        cb1_torch = torch.tensor(cb1).double()
+
+        Pnu_torch = torch_model.get_Pnu(
+            cb1=cb1_torch, dyU=dyU_torch, nu_tilde=nu_tilde_torch, y=Y_torch
+        ).detach().numpy()
+
+        mask = Y > 0
+        np.testing.assert_allclose(Pnu_torch[mask], Pnu_numpy[mask],
+                                   rtol=1e-8, atol=1e-12)
+
+
+
     def test_get_Enu_unstable(self, setup_models, setup_test_data):
         torch_model, numpy_model = setup_models
         data = setup_test_data
@@ -172,6 +199,43 @@ class TestSAComparison:
         mask = Y > 0
         np.testing.assert_allclose(Enu_torch[mask], Enu_numpy[mask],
                                    rtol=1e-6, atol=1e-8)
+
+    @pytest.mark.xfail(reason="Stable version intentionally differs from reference due to numerical stability modifications")
+    def test_get_Enu_stable_differs(self, setup_models, setup_test_data):
+        torch_model, numpy_model = setup_models
+        data = setup_test_data
+
+        dyU = data['dyU']
+        nu_tilde = data['nu_tilde']
+        Y = data['Y']
+
+        sigmav = numpy_model.sigmav
+        cb1 = numpy_model.cb1
+        cb2 = numpy_model.cb2
+        cw2 = numpy_model.cw2
+        cw3 = numpy_model.cw3
+
+        Enu_numpy = numpy_model.get_Enu(dyU, nu_tilde)
+
+        dyU_torch = torch.from_numpy(dyU).double()
+        nu_tilde_torch = torch.from_numpy(nu_tilde).double()
+        Y_torch = torch.from_numpy(Y).double()
+
+        Enu_torch = torch_model.get_Enu(
+            sigmav=torch.tensor(sigmav).double(),
+            cb1=torch.tensor(cb1).double(),
+            cb2=torch.tensor(cb2).double(),
+            cw2=torch.tensor(cw2).double(),
+            cw3=torch.tensor(cw3).double(),
+            dyU=dyU_torch,
+            nu_tilde=nu_tilde_torch,
+            y=Y_torch
+        ).detach().numpy()
+
+        mask = Y > 0
+        np.testing.assert_allclose(Enu_torch[mask], Enu_numpy[mask],
+                                   rtol=1e-6, atol=1e-8)
+
 
     def test_get_dnudt_unstable(self, setup_models, setup_test_data):
         torch_model, numpy_model = setup_models
