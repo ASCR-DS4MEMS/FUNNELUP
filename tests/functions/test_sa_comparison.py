@@ -139,7 +139,7 @@ class TestSAComparison:
         np.testing.assert_allclose(Pnu_torch[mask], Pnu_numpy[mask],
                                    rtol=1e-8, atol=1e-12)
 
-    #@pytest.mark.xfail(reason="Stable version intentionally differs from reference due to numerical stability modifications")
+    @pytest.mark.xfail(reason="Stable version intentionally differs from reference due to numerical stability modifications")
     def test_get_Pnu_stable_differs(self, setup_models, setup_test_data):
         torch_model, numpy_model, eps = setup_models
         data = setup_test_data
@@ -201,7 +201,7 @@ class TestSAComparison:
         np.testing.assert_allclose(Enu_torch[mask], Enu_numpy[mask],
                                    rtol=1e-6, atol=1e-8)
 
-    #@pytest.mark.xfail(reason="Stable version intentionally differs from reference due to numerical stability modifications")
+    @pytest.mark.xfail(reason="Stable version intentionally differs from reference due to numerical stability modifications")
     def test_get_Enu_stable_differs(self, setup_models, setup_test_data):
         torch_model, numpy_model, eps = setup_models
         data = setup_test_data
@@ -283,7 +283,7 @@ class TestSAComparison:
         np.testing.assert_allclose(dnudt_torch[mask], dnudt_numpy[mask],
                                    rtol=1e-6, atol=1e-8)
 
-    #@pytest.mark.xfail(reason="Stable version intentionally differs from reference due to numerical stability modifications")
+    @pytest.mark.xfail(reason="Stable version intentionally differs from reference due to numerical stability modifications")
     def test_get_dnudt_stable_differs(self, setup_models, setup_test_data):
         torch_model, numpy_model, eps = setup_models
         data = setup_test_data
