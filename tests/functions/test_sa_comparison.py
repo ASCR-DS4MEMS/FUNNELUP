@@ -23,11 +23,12 @@ class TestSAComparison:
         Re_tau = 5200
         torch_model = SpalartAllmaras_RHS(Re_tau_round=Re_tau)
         numpy_model = SpalartAllmaras(Re_tau_round=Re_tau)
-        return torch_model, numpy_model
+        eps = 1e-35
+        return torch_model, numpy_model, eps
 
     @pytest.fixture
     def setup_test_data(self, setup_models):
-        torch_model, numpy_model = setup_models
+        torch_model, numpy_model, eps = setup_models
 
         Y = numpy_model.Y
         U = numpy_model.get_U_init()
@@ -49,7 +50,7 @@ class TestSAComparison:
 
     def test_get_nuT_exact_match(self, setup_models, setup_test_data):
         """get_nuT should be identical - same formula"""
-        torch_model, numpy_model = setup_models
+        torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
         nu_tilde = data['nu_tilde']
@@ -62,7 +63,7 @@ class TestSAComparison:
                                    err_msg="get_nuT should be identical")
 
     def test_get_dUdt(self, setup_models, setup_test_data):
-        torch_model, numpy_model = setup_models
+        torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
         U = data['U']
@@ -90,7 +91,7 @@ class TestSAComparison:
                                    rtol=1e-8, atol=1e-12)
 
     def test_get_S_tilde(self, setup_models, setup_test_data):
-        torch_model, numpy_model = setup_models
+        torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
         dyU = data['dyU']
@@ -115,7 +116,7 @@ class TestSAComparison:
                                    rtol=1e-10, atol=1e-14)
 
     def test_get_Pnu_unstable(self, setup_models, setup_test_data):
-        torch_model, numpy_model = setup_models
+        torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
         dyU = data['dyU']
@@ -138,9 +139,9 @@ class TestSAComparison:
         np.testing.assert_allclose(Pnu_torch[mask], Pnu_numpy[mask],
                                    rtol=1e-8, atol=1e-12)
 
-    @pytest.mark.xfail(reason="Stable version intentionally differs from reference due to numerical stability modifications")
+    #@pytest.mark.xfail(reason="Stable version intentionally differs from reference due to numerical stability modifications")
     def test_get_Pnu_stable_differs(self, setup_models, setup_test_data):
-        torch_model, numpy_model = setup_models
+        torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
         dyU = data['dyU']
@@ -156,7 +157,7 @@ class TestSAComparison:
         cb1_torch = torch.tensor(cb1).double()
 
         Pnu_torch = torch_model.get_Pnu(
-            cb1=cb1_torch, dyU=dyU_torch, nu_tilde=nu_tilde_torch, y=Y_torch
+            cb1=cb1_torch, dyU=dyU_torch, nu_tilde=nu_tilde_torch, y=Y_torch, eps=eps
         ).detach().numpy()
 
         mask = Y > 0
@@ -166,7 +167,7 @@ class TestSAComparison:
 
 
     def test_get_Enu_unstable(self, setup_models, setup_test_data):
-        torch_model, numpy_model = setup_models
+        torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
         dyU = data['dyU']
@@ -200,9 +201,9 @@ class TestSAComparison:
         np.testing.assert_allclose(Enu_torch[mask], Enu_numpy[mask],
                                    rtol=1e-6, atol=1e-8)
 
-    @pytest.mark.xfail(reason="Stable version intentionally differs from reference due to numerical stability modifications")
+    #@pytest.mark.xfail(reason="Stable version intentionally differs from reference due to numerical stability modifications")
     def test_get_Enu_stable_differs(self, setup_models, setup_test_data):
-        torch_model, numpy_model = setup_models
+        torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
         dyU = data['dyU']
@@ -229,7 +230,8 @@ class TestSAComparison:
             cw3=torch.tensor(cw3).double(),
             dyU=dyU_torch,
             nu_tilde=nu_tilde_torch,
-            y=Y_torch
+            y=Y_torch,
+            eps=eps
         ).detach().numpy()
 
         mask = Y > 0
@@ -238,7 +240,7 @@ class TestSAComparison:
 
 
     def test_get_dnudt_unstable(self, setup_models, setup_test_data):
-        torch_model, numpy_model = setup_models
+        torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
         U = data['U']
@@ -281,9 +283,9 @@ class TestSAComparison:
         np.testing.assert_allclose(dnudt_torch[mask], dnudt_numpy[mask],
                                    rtol=1e-6, atol=1e-8)
 
-    @pytest.mark.xfail(reason="Stable version intentionally differs from reference due to numerical stability modifications")
+    #@pytest.mark.xfail(reason="Stable version intentionally differs from reference due to numerical stability modifications")
     def test_get_dnudt_stable_differs(self, setup_models, setup_test_data):
-        torch_model, numpy_model = setup_models
+        torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
         U = data['U']
@@ -312,7 +314,8 @@ class TestSAComparison:
             nu_tilde=torch.from_numpy(nu_tilde).double(),
             dynu=torch.from_numpy(dynu).double(),
             dyynu=torch.from_numpy(dyynu).double(),
-            y=torch.from_numpy(Y).double()
+            y=torch.from_numpy(Y).double(),
+            eps=eps,
         ).detach().numpy()
 
         mask = Y > 0
