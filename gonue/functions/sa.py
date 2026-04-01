@@ -68,9 +68,11 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         # Mask for y > 0 to avoid division by zero
         mask = y > eps
         S_tilde = torch.zeros_like(dyU)
-        S_tilde[mask] = dyU[mask] \
-            + (-(nu_tilde[mask]**2) / (self.nu + nuT[mask]) + nu_tilde[mask]) \
+        S_tilde[mask] = (
+            dyU[mask]
+            + (-(nu_tilde[mask] ** 2) / (self.nu + nuT[mask]) + nu_tilde[mask])
             / (self.kappa * y[mask]) ** 2
+        )
         Pnu = cb1 * S_tilde * nu_tilde
         return Pnu
 
@@ -128,12 +130,16 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         mask = y > eps
 
         S_tilde = torch.zeros_like(dyU)
-        S_tilde[mask] = dyU[mask] \
-            + (-(nu_tilde[mask]**2) / (self.nu + nuT[mask]) + nu_tilde[mask]) \
+        S_tilde[mask] = (
+            dyU[mask]
+            + (-(nu_tilde[mask] ** 2) / (self.nu + nuT[mask]) + nu_tilde[mask])
             / (self.kappa * y[mask]) ** 2
+        )
 
         r = torch.zeros_like(y)
-        r[mask] = nu_tilde[mask] / (S_tilde[mask] * (self.kappa * y[mask]) ** 2)
+        r[mask] = nu_tilde[mask] / (
+            S_tilde[mask] * (self.kappa * y[mask]) ** 2
+        )
 
         g = r + cw2 * (r**6 - r)
         f = g * ((1.0 + cw3**6) / (cw3**6 + g**6)) ** (1.0 / 6.0)
@@ -169,7 +175,9 @@ class SpalartAllmaras_RHS(torch.nn.Module):
                 nu_tilde=nu_tilde,
                 y=y,
             )
-            + 1.0 / sigmav * ((self.nu + nu_tilde) * dyynu + (1.0 + cb2) * dynu**2)
+            + 1.0
+            / sigmav
+            * ((self.nu + nu_tilde) * dyynu + (1.0 + cb2) * dynu**2)
         )
 
     def get_Enu(

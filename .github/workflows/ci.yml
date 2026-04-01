@@ -32,20 +32,28 @@ jobs:
       run:
         shell: bash -l {0}
         working-directory: ${{github.workspace}}
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup python
+        uses: actions/setup-python@v5
         with:
-          python-version: ${{matrix.python-version}}
-      - name: Install dependencies
-        run: |
-          pip install black
-          pip install isort
-          pip install codespell
-      - name: Formatting and sorting import
-        run: |
-          source .github/linters/formatting.sh
-          format . true
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+
+      - name: Cache Nox
+        uses: actions/cache@v4
+        with:
+          path: .nox
+          key: ${{ runner.os }}-lint-nox-${{ hashFiles('noxfile.py') }}
+
+      - name: Code format
+        run: nox -s linter
+
+      - name: Spell check
+        run: nox -s codespell
 
   Test-GONUE:
     name: Test-GONUE (${{ matrix.python-version }}, ${{ matrix.os }})
@@ -61,22 +69,29 @@ jobs:
         working-directory: ${{github.workspace}}
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          python-version: ${{matrix.python-version}}
-      
-      - name: Set up Python
+
+      - name: Setup python
         uses: actions/setup-python@v5
         with:
-          python-version: ${{matrix.python-version}}
-      
-      - name: Install dependencies
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+
+      - name: Cache Nox
+        uses: actions/cache@v4
+        with:
+          path: .nox
+          key: ${{ runner.os }}-test-nox-${{ hashFiles('noxfile.py', 'setup.py') }}
+
+      - name: Install
         run: |
           python -m pip install --upgrade pip
-          python -m pip install .
-          python -m pip install pytest
+          python -m pip install --upgrade nox
+          pip install .
 
-      - name: Test
-        run: pytest .
+      - name: Pytest
+        env:
+          MPLBACKEND: Agg
+        run: nox -s tests -- no-reports
 

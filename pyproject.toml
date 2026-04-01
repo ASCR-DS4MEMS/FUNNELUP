@@ -9,6 +9,7 @@ description = "Goal-oriented Neural Uncertainty Embedding"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
 dependencies = [
+    "nox",
     "torch",
     "torchvision",
     "numpy",
@@ -18,6 +19,7 @@ dependencies = [
     "codespell",
     "scikit-learn",
     "pytest",
+    "pytest-cov",
     "optuna",
     "corner",
     "numpyro",
