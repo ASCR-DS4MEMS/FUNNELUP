@@ -44,19 +44,33 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         temp = (nu_tilde / self.nu) ** 3
         return nu_tilde * (temp / (temp + 7.1**3))
 
+    def get_dUdt(
+        self,
+        dyU: torch.Tensor,
+        dyyU: torch.Tensor,
+        nu_tilde: torch.Tensor,
+        dynuT: torch.Tensor,
+    ) -> torch.Tensor:
+        nuT = self.get_nuT(nu_tilde)
+        dUdt = 1.0 + (self.nu + nuT) * dyyU + dynuT * dyU
+        return dUdt
+
     def get_Pnu_unstable(
         self,
         cb1: torch.Tensor,
         dyU: torch.Tensor,
         nu_tilde: torch.Tensor,
         y: torch.Tensor,
+        eps: float = 1e-8,
     ) -> torch.Tensor:
+
         nuT = self.get_nuT(nu_tilde)
-        S_tilde = (
-            dyU
-            + (-(nu_tilde**2) / (self.nu + nuT) + nu_tilde)
-            / (self.kappa * y) ** 2
-        )
+        # Mask for y > 0 to avoid division by zero
+        mask = y > eps
+        S_tilde = torch.zeros_like(dyU)
+        S_tilde[mask] = dyU[mask] \
+            + (-(nu_tilde[mask]**2) / (self.nu + nuT[mask]) + nu_tilde[mask]) \
+            / (self.kappa * y[mask]) ** 2
         Pnu = cb1 * S_tilde * nu_tilde
         return Pnu
 
@@ -106,19 +120,57 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         dyU: torch.Tensor,
         nu_tilde: torch.Tensor,
         y: torch.Tensor,
+        eps: float = 1e-8,
     ) -> torch.Tensor:
+
         nuT = self.get_nuT(nu_tilde)
-        S_tilde = (
-            dyU
-            + (-(nu_tilde**2) / (self.nu + nuT) + nu_tilde)
-            / (self.kappa * y) ** 2
-        )
-        r = torch.sign(y) * nu_tilde / (S_tilde * (self.kappa * y) ** 2)
+        # Mask for y > 0 to avoid division by zero
+        mask = y > eps
+
+        S_tilde = torch.zeros_like(dyU)
+        S_tilde[mask] = dyU[mask] \
+            + (-(nu_tilde[mask]**2) / (self.nu + nuT[mask]) + nu_tilde[mask]) \
+            / (self.kappa * y[mask]) ** 2
+
+        r = torch.zeros_like(y)
+        r[mask] = nu_tilde[mask] / (S_tilde[mask] * (self.kappa * y[mask]) ** 2)
+
         g = r + cw2 * (r**6 - r)
         f = g * ((1.0 + cw3**6) / (cw3**6 + g**6)) ** (1.0 / 6.0)
         cw1 = self.get_cw1(sigmav=sigmav, cb1=cb1, cb2=cb2)
-        Enu = torch.sign(y) * cw1 * (nu_tilde / y) ** 2 * f
+
+        Enu = torch.zeros_like(y)
+        Enu[mask] = cw1 * (nu_tilde[mask] / y[mask]) ** 2 * f[mask]
         return Enu
+
+    def get_dnudt_unstable(
+        self,
+        sigmav: torch.Tensor,
+        cb1: torch.Tensor,
+        cb2: torch.Tensor,
+        cw2: torch.Tensor,
+        cw3: torch.Tensor,
+        U: torch.Tensor,
+        dyU: torch.Tensor,
+        nu_tilde: torch.Tensor,
+        dynu: torch.Tensor,
+        dyynu: torch.Tensor,
+        y: torch.Tensor,
+    ) -> torch.Tensor:
+        return (
+            self.get_Pnu_unstable(cb1=cb1, dyU=dyU, nu_tilde=nu_tilde, y=y)
+            - self.get_Enu_unstable(
+                sigmav=sigmav,
+                cb1=cb1,
+                cb2=cb2,
+                cw2=cw2,
+                cw3=cw3,
+                dyU=dyU,
+                nu_tilde=nu_tilde,
+                y=y,
+            )
+            + 1.0 / sigmav * ((self.nu + nu_tilde) * dyynu + (1.0 + cb2) * dynu**2)
+        )
 
     def get_Enu(
         self,
@@ -133,12 +185,12 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         eps: float = 1e-8,
     ) -> torch.Tensor:
 
-        def safe_pow_frac(x, power, eps=1e-8):
+        def safe_pow_frac(x, power, eps=eps):
             # Make sure x is positive
             x = torch.clamp(x, min=eps, max=1e12)
             return torch.exp(torch.log(x) * power)
 
-        def pow6_stable(x, eps=1e-8):
+        def pow6_stable(x, eps=eps):
             # Make sure we don't divide stuff by 0
             return (x * x + eps).pow(3)
 
@@ -196,7 +248,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         eps: float = 1e-8,
     ) -> torch.Tensor:
         return (
-            self.get_Pnu(cb1=cb1, dyU=dyU, nu_tilde=nu_tilde, y=y)
+            self.get_Pnu(cb1=cb1, dyU=dyU, nu_tilde=nu_tilde, y=y, eps=eps)
             - self.get_Enu(
                 sigmav=sigmav,
                 cb1=cb1,
@@ -206,6 +258,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
                 dyU=dyU,
                 nu_tilde=nu_tilde,
                 y=y,
+                eps=eps,
             )
             + 1.0
             / torch.where(

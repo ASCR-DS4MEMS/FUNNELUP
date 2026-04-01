@@ -22,6 +22,7 @@ dependencies = [
     "corner",
     "numpyro",
     "ruamel.yaml",
+    "channelrans1d@git+https://github.com/moprak-nrel/ChannelRANS1D.git@main",
 ]
 
 [tool.setuptools.packages.find]
