@@ -1,7 +1,7 @@
 import torch
 
 
-def mse_loss(output, target):
+def _mse(output, target):
     """
     Custom mean squared error loss function.
     output: Predicted values.
@@ -11,7 +11,7 @@ def mse_loss(output, target):
     return loss
 
 
-def mae_loss(output, target):
+def _mae(output, target):
     """
     Custom mean squared error loss function.
     output: Predicted values.
@@ -28,14 +28,14 @@ def moment_match_loss(
     functional_rhs,
     weights=[1.0, 1.0, 1.0, 1.0],
 ):
-    recons_par = mse_loss(batch_func_par, pred_func_par)
+    recons_par = _mse(batch_func_par, pred_func_par)
     func_true = functional_rhs(batch_func_par, input_par_batch)
     func_pred = functional_rhs(pred_func_par, input_par_batch)
-    recons_out = mse_loss(func_true, func_pred)
-    recons_mom1 = mse_loss(
+    recons_out = _mse(func_true, func_pred)
+    recons_mom1 = _mse(
         torch.mean(func_true, dim=0), torch.mean(func_pred, dim=0)
     )
-    recons_mom2 = mse_loss(
+    recons_mom2 = _mse(
         torch.std(func_true, dim=0), torch.std(func_pred, dim=0)
     )
 
@@ -65,10 +65,10 @@ def wass_loss(
     functional_rhs,
     weights=[1.0, 1.0, 1.0],
 ):
-    recons_par = mse_loss(batch_func_par, pred_func_par)
+    recons_par = _mse(batch_func_par, pred_func_par)
     func_true = functional_rhs(batch_func_par, input_par_batch)
     func_pred = functional_rhs(pred_func_par, input_par_batch)
-    recons_out = mse_loss(func_true, func_pred)
+    recons_out = _mse(func_true, func_pred)
 
     pred_sorted, _ = torch.sort(func_pred, dim=0)
     target_sorted, _ = torch.sort(func_true, dim=0)
@@ -87,4 +87,26 @@ def wass_loss(
         recons_par,
         recons_out,
         wass_loss,
+    )
+
+
+def mse_loss(
+    input_par_batch,
+    batch_func_par,
+    pred_func_par,
+    functional_rhs,
+    weights=[0.0, 1.0],
+):
+    recons_par = _mse(batch_func_par, pred_func_par)
+    func_true = functional_rhs(batch_func_par, input_par_batch)
+    func_pred = functional_rhs(pred_func_par, input_par_batch)
+    recons_out = _mse(func_true, func_pred)
+
+    loss = recons_par * weights[0] + recons_out * weights[1]
+    return (
+        loss,
+        recons_par * weights[0],
+        recons_out * weights[1],
+        recons_par,
+        recons_out,
     )

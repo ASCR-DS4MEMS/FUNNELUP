@@ -7,7 +7,7 @@ import numpy as np
 import torch
 
 from gonue import logger
-from gonue.model.loss import moment_match_loss, wass_loss
+from gonue.model.loss import moment_match_loss, mse_loss, wass_loss
 
 
 def to_logable(value):
@@ -62,6 +62,8 @@ def prepare_log(log_folder, loss_fn=moment_match_loss):
         header = "step;loss;mae_func_par;mae_out;mom1;mom2;unweighted_mae_func_par;unweighted_mae_out;unweighted_mom1;unweighted_mom2"
     elif loss_fn == wass_loss:
         header = "step;loss;mae_func_par;mae_out;wass;unweighted_mae_func_par;unweighted_mae_out;unweighted_wass"
+    elif loss_fn == mse_loss:
+        header = "step;loss;mse_func_par;mse_out;unweighted_mse_func_par;unweighted_mse_out"
     f = open(train_loss_filename, "a+")
     f.write(f"{header}\n")
     f.close()

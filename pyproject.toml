@@ -24,6 +24,8 @@ dependencies = [
     "corner",
     "numpyro",
     "ruamel.yaml",
+    "scikit-sundae",
+    "seaborn",
     "channelrans1d@git+https://github.com/moprak-nrel/ChannelRANS1D.git@main",
 ]
 
