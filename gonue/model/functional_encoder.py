@@ -179,7 +179,7 @@ class FunctionalParametersEncoder(nn.Module):
         )
 
         self.loss_fn = loss_fn
-        assert self.loss_fn in [moment_match_loss, wass_loss]
+        assert self.loss_fn in [moment_match_loss, wass_loss, mse_loss]
         self.make_attributes_dict()
 
     def make_attributes_dict(self):
@@ -262,9 +262,12 @@ class FunctionalParametersEncoder(nn.Module):
         )
 
         if learning_rate_end is None:
+            logger.warning(
+                f"Learning rate will decrease from {learning_rate:.2g} to {learning_rate/100.0:.2g}"
+            )
             learning_rate_end = learning_rate / 100.0
 
-        print("Device = ", device)
+        logger.info(f"Device = {device}")
         self.to(device)
 
         optimizer = torch.optim.Adamax(
@@ -338,6 +341,13 @@ class FunctionalParametersEncoder(nn.Module):
                         unweighted_loss_recons_func_par = loss_info[4]
                         unweighted_loss_recons_out = loss_info[5]
                         unweighted_loss_wass = loss_info[6]
+
+                    elif self.loss_fn == mse_loss:
+                        loss = loss_info[0]
+                        loss_recons_func_par = loss_info[1]
+                        loss_recons_out = loss_info[2]
+                        unweighted_loss_recons_func_par = loss_info[3]
+                        unweighted_loss_recons_out = loss_info[4]
 
                     # Do backprop and optimizer step
                     if ~(torch.isnan(loss) | torch.isinf(loss)):
@@ -555,6 +565,28 @@ class FunctionalParametersEncoder(nn.Module):
                     u_loss_wass_ave += (
                         to_logable(unweighted_loss_wass) * batch[0].shape[0]
                     )
+                elif self.loss_fn == mse_loss:
+                    loss = loss_info[0]
+                    loss_recons_func_par = loss_info[1]
+                    loss_recons_out = loss_info[2]
+                    unweighted_loss_recons_func_par = loss_info[3]
+                    unweighted_loss_recons_out = loss_info[4]
+
+                    loss_ave += to_logable(loss) * batch[0].shape[0]
+                    loss_recons_func_par_ave += (
+                        to_logable(loss_recons_func_par) * batch[0].shape[0]
+                    )
+                    loss_recons_out_ave += (
+                        to_logable(loss_recons_out) * batch[0].shape[0]
+                    )
+                    u_loss_recons_func_par_ave += (
+                        to_logable(unweighted_loss_recons_func_par)
+                        * batch[0].shape[0]
+                    )
+                    u_loss_recons_out_ave += (
+                        to_logable(unweighted_loss_recons_out)
+                        * batch[0].shape[0]
+                    )
 
                 num_el += batch[0].shape[0]
                 if current_step >= total_steps:
@@ -597,4 +629,17 @@ class FunctionalParametersEncoder(nn.Module):
                 u_loss_recons_func_par_ave,
                 u_loss_recons_out_ave,
                 u_loss_wass_ave,
+            )
+        elif self.loss_fn == mse_loss:
+            loss_ave /= num_el
+            loss_recons_func_par_ave /= num_el
+            loss_recons_out_ave /= num_el
+            u_loss_recons_func_par_ave /= num_el
+            u_loss_recons_out_ave /= num_el
+            return (
+                loss_ave,
+                loss_recons_func_par_ave,
+                loss_recons_out_ave,
+                u_loss_recons_func_par_ave,
+                u_loss_recons_out_ave,
             )
