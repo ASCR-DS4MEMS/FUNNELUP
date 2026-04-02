@@ -31,13 +31,13 @@ def make_input_parameters():
     if file.exists():
         tmp = np.load("input_parameters.npy")
         assert tmp.shape[1] == 1
-        return tmp[:10000, :]
+        return tmp[:20000, :]
     else:
         sim = NonLinear_L63_Simulator()
         posterior = make_posterior()
         input_parameters = None
 
-        n_sim = 100
+        n_sim = 200
         print_progress_bar(
             0,
             n_sim,
@@ -62,10 +62,10 @@ def make_input_parameters():
             )
         np.save(
             "input_parameters.npy",
-            input_parameters[:10000, :],
+            input_parameters[:20000, :],
             "input_parameters.npy",
         )
-        return input_parameters[:10000, :]
+        return input_parameters[:20000, :]
 
 
 def make_data_input_loader(batch_size=128):
@@ -120,5 +120,5 @@ if __name__ == "__main__":
         log_folder="train_log",
         log_freq=100,
         save_freq=1000,
-        loss_weights=[0.0, 1.0],
+        loss_weights=[0.0, 10.0],
     )
