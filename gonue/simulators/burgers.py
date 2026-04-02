@@ -123,7 +123,9 @@ class Base_Burgers_Simulator(ABC):
         du_dx = np.gradient(u, x)
         max_slope = abs(du_dx).max()
 
-        return [x_shock, max_slope]
+        u_25 = np.interp(0.25, x, u)
+
+        return [x_shock, max_slope, u_25]
 
     def compute_qoi(self, w1: float = 0.0, w2: float = 0.0) -> float:
         """
