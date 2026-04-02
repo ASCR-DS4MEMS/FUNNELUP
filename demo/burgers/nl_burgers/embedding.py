@@ -100,7 +100,7 @@ if __name__ == "__main__":
     model = FunctionalParametersEncoder(
         data_dim=posterior.shape[1],
         latent_dim=1,
-        hidden_units=[128, 64, 32],
+        hidden_units=[256],
         activation_name="tanh",
         loss_fn=mse_loss,
         final_activation_name="bounded",
@@ -114,7 +114,7 @@ if __name__ == "__main__":
     model.train_model(
         train_data_loader=train_data_loader,
         num_epochs=1000,
-        learning_rate=1e-5,
+        learning_rate=1e-4,
         batch_size_functional_parameters=256,
         functional_rhs=NonLinearBurgers_RHS(),
         functional_parameters_sampler=func_param_sampler,

@@ -11,11 +11,12 @@ def plot_pdf(
     values_embedded64,
     bandwidth=None,
 ):
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4), sharey=False)
+    fig, axes = plt.subplots(1, 3, figsize=(12, 4), sharey=False)
     fontsize = 15
     fontname = "Times"
     sns.kdeplot(values[:, 0], color="black", ax=axes[0], label="Brute")
     sns.kdeplot(values[:, 1], color="black", ax=axes[1])
+    sns.kdeplot(values[:, 2], color="black", ax=axes[2])
 
     sns.kdeplot(
         values_embedded4[:, 0],
@@ -26,6 +27,9 @@ def plot_pdf(
     )
     sns.kdeplot(
         values_embedded4[:, 1], color="blue", linestyle="--", ax=axes[1]
+    )
+    sns.kdeplot(
+        values_embedded4[:, 2], color="blue", linestyle="--", ax=axes[2]
     )
 
     sns.kdeplot(
@@ -38,11 +42,15 @@ def plot_pdf(
     sns.kdeplot(
         values_embedded16[:, 1], color="blue", linestyle="-.", ax=axes[1]
     )
+    sns.kdeplot(
+        values_embedded16[:, 2], color="blue", linestyle="-.", ax=axes[2]
+    )
 
     sns.kdeplot(
         values_embedded64[:, 0], color="blue", ax=axes[0], label="Embedded 64"
     )
     sns.kdeplot(values_embedded64[:, 1], color="blue", ax=axes[1])
+    sns.kdeplot(values_embedded64[:, 2], color="blue", ax=axes[2])
 
     pretty_labels(
         "",
@@ -58,6 +66,15 @@ def plot_pdf(
         "",
         title=r"Shock slope",
         ax=axes[1],
+        fontname=fontname,
+        fontsize=fontsize,
+        grid=False,
+    )
+    pretty_labels(
+        "",
+        "",
+        title=r"U(0.25)",
+        ax=axes[2],
         fontname=fontname,
         fontsize=fontsize,
         grid=False,

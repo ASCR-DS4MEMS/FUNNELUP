@@ -10,7 +10,7 @@ from gonue.simulators.burgers import NonLinear_Burgers_Simulator
 
 
 def plot_pdf(values, bandwidth=None):
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4), sharey=False)
+    fig, axes = plt.subplots(1, 3, figsize=(12, 4), sharey=False)
     if not isinstance(values, list):
         values = [values]
     fontname = "Times"
@@ -18,6 +18,7 @@ def plot_pdf(values, bandwidth=None):
     for value in values:
         sns.kdeplot(value[:, 0], ax=axes[0])
         sns.kdeplot(value[:, 1], ax=axes[1])
+        sns.kdeplot(value[:, 2], ax=axes[2])
     pretty_labels(
         "",
         "",
@@ -32,6 +33,15 @@ def plot_pdf(values, bandwidth=None):
         "",
         title=r"Shock slope",
         ax=axes[1],
+        fontname=fontname,
+        fontsize=fontsize,
+        grid=False,
+    )
+    pretty_labels(
+        "",
+        "",
+        title=r"U(0.25)",
+        ax=axes[2],
         fontname=fontname,
         fontsize=fontsize,
         grid=False,

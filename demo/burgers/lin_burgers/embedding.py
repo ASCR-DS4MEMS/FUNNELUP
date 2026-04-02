@@ -122,5 +122,5 @@ if __name__ == "__main__":
         log_folder="train_log",
         log_freq=100,
         save_freq=1000,
-        loss_weights=[0.0, 100000.0],
+        loss_weights=[0.0, 10000.0],
     )
