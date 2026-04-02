@@ -37,7 +37,7 @@ class LinearBurgers_RHS(torch.nn.Module):
         Input parameters is (N, 1)
         Returns (N,)
         """
-        y = input_parameters[:, self.ind_dudx]
+        dudx = input_parameters[:, self.ind_dudx]
 
         w1 = function_parameters[:, self.ind_w1]
         w2 = function_parameters[:, self.ind_w2]
