@@ -4,7 +4,7 @@ from gonue import logger
 
 
 class SpalartAllmaras_RHS(torch.nn.Module):
-    def __init__(self, Re_tau_round=5200):
+    def __init__(self, Re_tau_round=5200, g_clamp_val:float=1e6):
         logger.info("Creating SA RHS function")
         super(SpalartAllmaras_RHS, self).__init__()
         # Needed for nu
@@ -17,9 +17,14 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         }
         self.Re_tau = self.Re_tau_table[Re_tau_round]
 
-        self.kappa = 0.41
+        # Physics constants
         self.nu = 1.0 / self.Re_tau
 
+        # Parameters held constant
+        self.kappa = 0.41
+        self.cv1 = 7.1
+        
+        self.g_clamp_val = g_clamp_val
         # Function Parameter order
         # 0: sigmav
         # 1: cb1
@@ -28,267 +33,266 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         # 4: cw3
 
         # Input Parameters order
-        # 0: U
-        # 1: dyU
-        # 2: nu_tilde
-        # 3: y
-        # 4: dynu
-        # 5: dyynu
+        # 0: dyU_plus
+        # 1: nu_tilde_star
+        # 2: y_star
+        # 3: dynu_star
+        # 4: dyynu_star
+
+    def pow6_stable(self, x: torch.Tensor, eps: float = 1e-8):
+        return (x * x + eps).pow(3)
+
+    def pow_frac_stable(
+        self, x: torch.Tensor, power: float, eps: float = 1e-8
+    ):
+        x = torch.clamp(x, min=eps, max=1e12)
+        return torch.exp(torch.log(x) * power)
 
     def get_cw1(
         self, sigmav: torch.Tensor, cb1: torch.Tensor, cb2: torch.Tensor
     ) -> torch.Tensor:
+        #print(f"cb1 = {cb1}")
+        #print(f"kappa = {cb1}")
+        #print(f"cb2 = {cb2}")
+        #print(f"sigmav = {sigmav}")
+
         return cb1 / self.kappa**2 + (1.0 + cb2) / sigmav
 
-    def get_nuT(self, nu_tilde: torch.Tensor) -> torch.Tensor:
-        temp = (nu_tilde / self.nu) ** 3
-        return nu_tilde * (temp / (temp + 7.1**3))
+    def get_nuT_star(self, nu_tilde_star: torch.Tensor) -> torch.Tensor:
+        """Compute non-dimensional eddy viscosity nu_t_star from nu_tilde_star.
+        nu_t* = nu_tilde* * f_v1
+        """
+        chi = nu_tilde_star / self.nu
+        chi3 = chi**3
+        fv1 = chi3 / (chi3 + self.cv1**3)
+        return nu_tilde_star * fv1
 
-    def get_dUdt(
+    def get_dUdt_plus(
         self,
-        dyU: torch.Tensor,
-        dyyU: torch.Tensor,
-        nu_tilde: torch.Tensor,
-        dynuT: torch.Tensor,
+        dyU_plus: torch.Tensor,
+        dyyU_plus: torch.Tensor,
+        nu_tilde_star: torch.Tensor,
+        y_star: torch.Tensor,
+        dynuT_star: torch.Tensor,
+        nuT_star: torch.Tensor,
     ) -> torch.Tensor:
-        nuT = self.get_nuT(nu_tilde)
-        dUdt = 1.0 + (self.nu + nuT) * dyyU + dynuT * dyU
-        return dUdt
+        """
+        Compute non-dimensional time derivative of velocity U plus
+        d(U+)/dt = 1 + (1/Re_tau + nu_t*) * d^2(U+)/dy*^2 + d(nu_t*)/dy* * dU*/dy*
+        """
+        res = (
+            1.0 + (self.nu + nuT_star) * dyyU_plus + dynuT_star * dyU_plus
+        ) * torch.sign(y_star)
+        return res
 
-    def get_Pnu_unstable(
+    def get_S_tilde_star(
         self,
-        cb1: torch.Tensor,
-        dyU: torch.Tensor,
-        nu_tilde: torch.Tensor,
-        y: torch.Tensor,
+        dyU_plus: torch.Tensor,
+        nu_tilde_star: torch.Tensor,
+        y_star: torch.Tensor,
+        nuT_star: torch.Tensor,
         eps: float = 1e-8,
     ) -> torch.Tensor:
-
-        nuT = self.get_nuT(nu_tilde)
-        # Mask for y > 0 to avoid division by zero
-        mask = y > eps
-        S_tilde = torch.zeros_like(dyU)
-        S_tilde[mask] = (
-            dyU[mask]
-            + (-(nu_tilde[mask] ** 2) / (self.nu + nuT[mask]) + nu_tilde[mask])
-            / (self.kappa * y[mask]) ** 2
-        )
-        Pnu = cb1 * S_tilde * nu_tilde
-        return Pnu
-
-    def get_Pnu(
-        self,
-        cb1: torch.Tensor,
-        dyU: torch.Tensor,
-        nu_tilde: torch.Tensor,
-        y: torch.Tensor,
-        eps: float = 1e-8,
-    ) -> torch.Tensor:
-        nuT = self.get_nuT(nu_tilde)
-        S_tilde = self.get_S_tilde(
-            cb1=cb1, dyU=dyU, nu_tilde=nu_tilde, y=y, eps=eps
-        )
-        Pnu = cb1 * S_tilde * nu_tilde
-        return Pnu
-
-    def get_S_tilde(
-        self,
-        cb1: torch.Tensor,
-        dyU: torch.Tensor,
-        nu_tilde: torch.Tensor,
-        y: torch.Tensor,
-        eps: float = 1e-8,
-    ) -> torch.Tensor:
-
-        nuT = self.get_nuT(nu_tilde)
-        # Safe S tilde, avoid divisions by 0
-        denom_ky = (self.kappa * y) ** 2
-        denom_ky = torch.clamp(denom_ky, min=eps)
-        denom_nu = torch.clamp(self.nu + nuT, min=eps)
-        term = -(nu_tilde * nu_tilde) / denom_nu + nu_tilde
-        S_tilde = dyU + term / denom_ky
-        S_tilde = torch.where(
-            S_tilde.abs() < eps, torch.full_like(S_tilde, eps), S_tilde
-        )
-        return S_tilde
-
-    def get_Enu_unstable(
-        self,
-        sigmav: torch.Tensor,
-        cb1: torch.Tensor,
-        cb2: torch.Tensor,
-        cw2: torch.Tensor,
-        cw3: torch.Tensor,
-        dyU: torch.Tensor,
-        nu_tilde: torch.Tensor,
-        y: torch.Tensor,
-        eps: float = 1e-8,
-    ) -> torch.Tensor:
-
-        nuT = self.get_nuT(nu_tilde)
-        # Mask for y > 0 to avoid division by zero
-        mask = y > eps
-
-        S_tilde = torch.zeros_like(dyU)
-        S_tilde[mask] = (
-            dyU[mask]
-            + (-(nu_tilde[mask] ** 2) / (self.nu + nuT[mask]) + nu_tilde[mask])
-            / (self.kappa * y[mask]) ** 2
-        )
-
-        r = torch.zeros_like(y)
-        r[mask] = nu_tilde[mask] / (
-            S_tilde[mask] * (self.kappa * y[mask]) ** 2
-        )
-
-        g = r + cw2 * (r**6 - r)
-        f = g * ((1.0 + cw3**6) / (cw3**6 + g**6)) ** (1.0 / 6.0)
-        cw1 = self.get_cw1(sigmav=sigmav, cb1=cb1, cb2=cb2)
-
-        Enu = torch.zeros_like(y)
-        Enu[mask] = cw1 * (nu_tilde[mask] / y[mask]) ** 2 * f[mask]
-        return Enu
-
-    def get_dnudt_unstable(
-        self,
-        sigmav: torch.Tensor,
-        cb1: torch.Tensor,
-        cb2: torch.Tensor,
-        cw2: torch.Tensor,
-        cw3: torch.Tensor,
-        U: torch.Tensor,
-        dyU: torch.Tensor,
-        nu_tilde: torch.Tensor,
-        dynu: torch.Tensor,
-        dyynu: torch.Tensor,
-        y: torch.Tensor,
-    ) -> torch.Tensor:
-        return (
-            self.get_Pnu_unstable(cb1=cb1, dyU=dyU, nu_tilde=nu_tilde, y=y)
-            - self.get_Enu_unstable(
-                sigmav=sigmav,
-                cb1=cb1,
-                cb2=cb2,
-                cw2=cw2,
-                cw3=cw3,
-                dyU=dyU,
-                nu_tilde=nu_tilde,
-                y=y,
-            )
-            + 1.0
-            / sigmav
-            * ((self.nu + nu_tilde) * dyynu + (1.0 + cb2) * dynu**2)
-        )
-
-    def get_Enu(
-        self,
-        sigmav: torch.Tensor,
-        cb1: torch.Tensor,
-        cb2: torch.Tensor,
-        cw2: torch.Tensor,
-        cw3: torch.Tensor,
-        dyU: torch.Tensor,
-        nu_tilde: torch.Tensor,
-        y: torch.Tensor,
-        eps: float = 1e-8,
-    ) -> torch.Tensor:
-
-        def safe_pow_frac(x, power, eps=eps):
-            # Make sure x is positive
-            x = torch.clamp(x, min=eps, max=1e12)
-            return torch.exp(torch.log(x) * power)
-
-        def pow6_stable(x, eps=eps):
-            # Make sure we don't divide stuff by 0
-            return (x * x + eps).pow(3)
-
-        nuT = self.get_nuT(nu_tilde)
-        cw1 = self.get_cw1(sigmav=sigmav, cb1=cb1, cb2=cb2)
+        """
+        Compute non-dimensional Stilde* from dyU* and nu_tilde*.
+        Stilde* = S* + (nu_tilde* / (kappa * y*)^2) * f_v2
+        """
+        # S* = |dU*/dy*|
+        S_star = torch.abs(dyU_plus)
 
         # Safe S tilde, avoid divisions by 0
-        denom_ky = (self.kappa * y) ** 2
-        denom_ky = torch.clamp(denom_ky, min=eps)
-        denom_nu = torch.clamp(self.nu + nuT, min=eps)
-        term = -(nu_tilde * nu_tilde) / denom_nu + nu_tilde
-        S_tilde = dyU + term / denom_ky
-        S_tilde = torch.where(
-            S_tilde.abs() < eps, torch.full_like(S_tilde, eps), S_tilde
+        denom_ky = torch.clamp((self.kappa * y_star) ** 2, min=eps)
+        denom_nu = torch.clamp(self.nu + nuT_star, min=eps)
+        fv2 = 1.0 - (nu_tilde_star / denom_nu)
+        Stilde_star = S_star + (nu_tilde_star / denom_ky) * fv2
+        return Stilde_star
+
+    def get_Pnu_star(
+        self,
+        cb1: torch.Tensor,
+        dyU_plus: torch.Tensor,
+        nu_tilde_star: torch.Tensor,
+        y_star: torch.Tensor,
+        S_tilde_star: torch.Tensor,
+        eps: float = 1e-8,
+    ) -> torch.Tensor:
+        return cb1 * S_tilde_star * nu_tilde_star
+
+    def get_r(
+        self,
+        dyU_plus: torch.Tensor,
+        nu_tilde_star: torch.Tensor,
+        y_star: torch.Tensor,
+        S_tilde_star: torch.Tensor,
+        eps: float = 1e-8,
+    ) -> torch.Tensor:
+        """
+        Compute the dimensionless parameter r.
+        r = nu_tilde* / (S_tilde* * (kappa * y*)^2)
+        """
+        denom = torch.clamp(S_tilde_star * (self.kappa * y_star) ** 2, min=eps)
+
+        r = torch.sign(y_star) * nu_tilde_star / denom
+        #r = torch.clamp(r, min=-1e6, max=1e6)
+        return r
+
+    def get_fw(
+        self,
+        cw2: torch.Tensor,
+        cw3: torch.Tensor,
+        dyU_plus: torch.Tensor,
+        nu_tilde_star: torch.Tensor,
+        y_star: torch.Tensor,
+        S_tilde_star: torch.Tensor,
+        eps: float = 1e-8,
+        g_clamp: bool=True,
+    ) -> torch.Tensor:
+        r = self.get_r(
+            dyU_plus=dyU_plus,
+            nu_tilde_star=nu_tilde_star,
+            y_star=y_star,
+            S_tilde_star=S_tilde_star,
+            eps=eps,
         )
-
-        # R compute
-        r = torch.sign(y) * nu_tilde / (S_tilde * denom_ky)
-        r = torch.clamp(r, min=-1e6, max=1e6)
-
         # Compute g
-        r6 = pow6_stable(r)
+        r6 = self.pow6_stable(r, eps=eps)
         g = r + cw2 * (r6 - r)
-        g = torch.clamp(g, min=-1e6, max=1e6)
+        if g_clamp:
+            g = torch.clamp(g, min=-self.g_clamp_val, max=self.g_clamp_val)
 
-        # Compute f = g * ((1 + c^6)/(c^6 + g^6))^(1/6)
-        c6 = pow6_stable(cw3)
-        g6 = pow6_stable(g)
-        numerator = 1.0 + c6
-        denominator = c6 + g6 + eps
+        # Compute fw = g * ((1 + cw3^6)/(cw3^6 + g^6))^(1/6)
+        cw3_6 = self.pow6_stable(cw3, eps=eps)
+        g6 = self.pow6_stable(g, eps=eps)
+        numerator = 1.0 + cw3_6
+        denominator = torch.clamp(cw3_6 + g6, min=eps)
         ratio = numerator / denominator
-        f = g * safe_pow_frac(ratio, 1.0 / 6.0)
+        fw3 = g * self.pow_frac_stable(ratio, 1.0 / 6.0, eps=eps)
 
-        #  (nu_tilde / y) ** 2
-        y_safe = torch.clamp(y, min=eps)
-        nt_y_sq = (nu_tilde / y_safe) ** 2
+        return fw3
 
-        Enu = torch.sign(y) * cw1 * nt_y_sq * f
+    def get_Dnu_star(
+        self,
+        cw1: torch.Tensor,
+        cw2: torch.Tensor,
+        cw3: torch.Tensor,
+        dyU_plus: torch.Tensor,
+        nu_tilde_star: torch.Tensor,
+        y_star: torch.Tensor,
+        S_tilde_star: torch.Tensor,
+        eps: float = 1e-8,
+        g_clamp:bool=True,
+    ) -> torch.Tensor:
+        """
+        Compute the non-dimensional destruction term D_nu*
+        D_nu* = c_w1 * f_w * (nu_tilde* / y*)^2
+        """
+        fw = self.get_fw(
+            cw2=cw2,
+            cw3=cw3,
+            dyU_plus=dyU_plus,
+            nu_tilde_star=nu_tilde_star,
+            S_tilde_star=S_tilde_star,
+            y_star=y_star,
+            eps=eps,
+            g_clamp=g_clamp,
+        )
+        Dnu_star = torch.sign(y_star) * (
+            cw1 * fw * (nu_tilde_star / torch.clamp(y_star, min=eps)) ** 2
+        )
+        return Dnu_star
 
-        return Enu
+    def get_Tnu_star(
+        self,
+        sigmav: torch.Tensor,
+        cb2: torch.Tensor,
+        nu_tilde_star: torch.Tensor,
+        y_star: torch.Tensor,
+        dynu_star: torch.Tensor,
+        dyynu_star: torch.Tensor,
+        eps: float = 1e-8,
+    ) -> torch.Tensor:
+        """
+        Compute the non-dimensional diffusion term T_star.
+        T* = (1/sigma) * [ (1/Re_tau + nu_tilde*) * d^2(nu_tilde*)/dy*^2 + (1 + c_b2) * (d(nu_tilde*)/dy*)^2 ]
+        """
+        # Note: self.nu represents 1 / Re_tau
+        Tnu_star = (
+            torch.sign(y_star)
+            * (1.0 / torch.clamp(sigmav, min=eps))
+            * (
+                (self.nu + nu_tilde_star) * dyynu_star
+                + (1.0 + cb2) * dynu_star**2
+            )
+        )
+        return Tnu_star
 
-    def get_dnudt(
+    def get_dnudt_star(
         self,
         sigmav: torch.Tensor,
         cb1: torch.Tensor,
         cb2: torch.Tensor,
         cw2: torch.Tensor,
         cw3: torch.Tensor,
-        U: torch.Tensor,
-        dyU: torch.Tensor,
-        nu_tilde: torch.Tensor,
-        dynu: torch.Tensor,
-        dyynu: torch.Tensor,
-        y: torch.Tensor,
+        dyU_plus: torch.Tensor,
+        nu_tilde_star: torch.Tensor,
+        dynu_star: torch.Tensor,
+        dyynu_star: torch.Tensor,
+        y_star: torch.Tensor,
         eps: float = 1e-8,
+        g_clamp:bool =True,
     ) -> torch.Tensor:
-        return (
-            self.get_Pnu(cb1=cb1, dyU=dyU, nu_tilde=nu_tilde, y=y, eps=eps)
-            - self.get_Enu(
-                sigmav=sigmav,
-                cb1=cb1,
-                cb2=cb2,
-                cw2=cw2,
-                cw3=cw3,
-                dyU=dyU,
-                nu_tilde=nu_tilde,
-                y=y,
-                eps=eps,
-            )
-            + 1.0
-            / torch.where(
-                sigmav.abs() < eps, torch.full_like(sigmav, eps), sigmav
-            )
-            * ((self.nu + nu_tilde) * dyynu + (1.0 + cb2) * dynu**2)
+        cw1 = self.get_cw1(sigmav=sigmav, cb1=cb1, cb2=cb2)
+        nuT_star = self.get_nuT_star(nu_tilde_star=nu_tilde_star)
+        S_tilde_star = self.get_S_tilde_star(
+            dyU_plus=dyU_plus,
+            nu_tilde_star=nu_tilde_star,
+            y_star=y_star,
+            nuT_star=nuT_star,
+            eps=eps,
         )
+        Pnu_star = self.get_Pnu_star(
+            cb1=cb1,
+            dyU_plus=dyU_plus,
+            nu_tilde_star=nu_tilde_star,
+            y_star=y_star,
+            S_tilde_star=S_tilde_star,
+            eps=eps,
+        )
+        Dnu_star = self.get_Dnu_star(
+            cw1=cw1,
+            cw2=cw2,
+            cw3=cw3,
+            dyU_plus=dyU_plus,
+            nu_tilde_star=nu_tilde_star,
+            y_star=y_star,
+            S_tilde_star=S_tilde_star,
+            eps=eps,
+            g_clamp=g_clamp,
+        )
+        Tnu_star = self.get_Tnu_star(
+            sigmav=sigmav,
+            cb2=cb2,
+            nu_tilde_star=nu_tilde_star,
+            y_star=y_star,
+            dynu_star=dynu_star,
+            dyynu_star=dyynu_star,
+            eps=eps,
+        )
+        return torch.sign(y_star) * (Pnu_star - Dnu_star + Tnu_star)
 
     def simple_forward(
         self, function_parameters: torch.Tensor, input_parameters: torch.Tensor
     ) -> torch.Tensor:
         """
         Function parameters is (N, 5)
-        Input parameters is (N, 6)
+        Input parameters is (N, 5)
         Returns (N,)
         """
-        U = input_parameters[:, 0]
-        dyU = input_parameters[:, 1]
-        nu_tilde = input_parameters[:, 2]
-        y = input_parameters[:, 3]
-        dynu = input_parameters[:, 4]
-        dyynu = input_parameters[:, 5]
+        dyU_plus = input_parameters[:, 0]
+        nu_tilde_star = input_parameters[:, 1]
+        y_star = input_parameters[:, 2]
+        dynu_star = input_parameters[:, 3]
+        dyynu_star = input_parameters[:, 4]
 
         sigmav = function_parameters[:, 0]
         cb1 = function_parameters[:, 1]
@@ -296,35 +300,33 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         cw2 = function_parameters[:, 3]
         cw3 = function_parameters[:, 4]
 
-        dnudt = self.get_dnudt(
+        dnudt_star = self.get_dnudt_star(
             sigmav=sigmav,
             cb1=cb1,
             cb2=cb2,
             cw2=cw2,
             cw3=cw3,
-            U=U,
-            dyU=dyU,
-            nu_tilde=nu_tilde,
-            dynu=dynu,
-            dyynu=dyynu,
-            y=y,
+            dyU_plus=dyU_plus,
+            nu_tilde_star=nu_tilde_star,
+            dynu_star=dynu_star,
+            dyynu_star=dyynu_star,
+            y_star=y_star,
         )
-        return dnudt
+        return dnudt_star
 
     def forward(
-        self, function_parameters: torch.Tensor, input_parameters: torch.Tensor
+        self, function_parameters: torch.Tensor, input_parameters: torch.Tensor, g_clamp: bool=True
     ) -> torch.Tensor:
         """
         Function parameters is (N, 5)
-        Input parameters is (M, 6)
+        Input parameters is (M, 5)
         Returns (N,M)
         """
-        U = input_parameters[None, :, 0]
-        dyU = input_parameters[None, :, 1]
-        nu_tilde = input_parameters[None, :, 2]
-        y = input_parameters[None, :, 3]
-        dynu = input_parameters[None, :, 4]
-        dyynu = input_parameters[None, :, 5]
+        dyU_plus = input_parameters[None, :, 0]
+        nu_tilde_star = input_parameters[None, :, 1]
+        y_star = input_parameters[None, :, 2]
+        dynu_star = input_parameters[None, :, 3]
+        dyynu_star = input_parameters[None, :, 4]
 
         sigmav = function_parameters[:, None, 0]
         cb1 = function_parameters[:, None, 1]
@@ -332,19 +334,20 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         cw2 = function_parameters[:, None, 3]
         cw3 = function_parameters[:, None, 4]
 
-        dnudt = self.get_dnudt(
+        dnudt_star = self.get_dnudt_star(
             sigmav=sigmav,
             cb1=cb1,
             cb2=cb2,
             cw2=cw2,
             cw3=cw3,
-            U=U,
-            dyU=dyU,
-            nu_tilde=nu_tilde,
-            dynu=dynu,
-            dyynu=dyynu,
-            y=y,
+            dyU_plus=dyU_plus,
+            nu_tilde_star=nu_tilde_star,
+            dynu_star=dynu_star,
+            dyynu_star=dyynu_star,
+            y_star=y_star,
+            eps=1e-8,
+            g_clamp=g_clamp,
         )
 
         # assert not torch.isnan(dnudt).any()
-        return dnudt
+        return dnudt_star

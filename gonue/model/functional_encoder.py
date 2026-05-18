@@ -246,6 +246,7 @@ class FunctionalParametersEncoder(nn.Module):
         save_freq: int = 1000,
         trial=None,
         loss_weights: list[float] = [1.0, 1.0, 1.0, 1.0],
+        kwargs={},
     ):
 
         # Device set up
