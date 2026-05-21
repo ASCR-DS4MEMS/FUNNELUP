@@ -45,7 +45,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
     def pow_frac_stable(
         self, x: torch.Tensor, power: float, eps: float = 1e-8
     ):
-        x = torch.clamp(x, min=eps, max=1e12)
+        x = torch.clamp(x, min=1e-38, max=1e12)
         return torch.exp(torch.log(x) * power)
 
     def get_cw1(
@@ -101,7 +101,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         S_star = torch.abs(dyU_plus)
 
         # Safe S tilde, avoid divisions by 0
-        denom_ky = torch.clamp((self.kappa * y_star) ** 2, min=eps)
+        denom_ky = torch.clamp((self.kappa * y_star) ** 2, min=1e-30)
         denom_nu = torch.clamp(self.nu + nuT_star, min=eps)
         fv2 = 1.0 - (nu_tilde_star / denom_nu)
         Stilde_star = S_star + (nu_tilde_star / denom_ky) * fv2
@@ -130,7 +130,8 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         Compute the dimensionless parameter r.
         r = nu_tilde* / (S_tilde* * (kappa * y*)^2)
         """
-        denom = torch.clamp(S_tilde_star * (self.kappa * y_star) ** 2, min=eps)
+        denom = S_tilde_star * (self.kappa * y_star) ** 2
+        denom = torch.sign(denom) * torch.clamp(torch.abs(denom), min=1e-30)
 
         r = torch.sign(y_star) * nu_tilde_star / denom
         #r = torch.clamp(r, min=-1e6, max=1e6)
