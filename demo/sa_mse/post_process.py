@@ -142,7 +142,7 @@ def model_eval(model, n_func_par=10000, n_input_par=10000):
     # gen_decoded = model.decoder(torch.Tensor(gen_encoded).float())
 
     rhs_func = SpalartAllmarasNoU_RHS(Re_tau_round=5200)
-    input_parameters = make_input_parameters()[:n_input_par,:]
+    input_parameters = make_input_parameters()[:n_input_par, :]
     values = rhs_func.forward(
         gen_decoded,
         torch.Tensor(input_parameters),
@@ -158,10 +158,12 @@ def model_eval(model, n_func_par=10000, n_input_par=10000):
     )
 
 
-def plot_parity(model,n_func_par=10000, n_input_par=10000):
+def plot_parity(model, n_func_par=10000, n_input_par=10000):
     os.makedirs("Figures", exist_ok=True)
 
-    x_val, gen_values, true_values = model_eval(model, n_func_par=n_func_par, n_input_par=n_input_par)
+    x_val, gen_values, true_values = model_eval(
+        model, n_func_par=n_func_par, n_input_par=n_input_par
+    )
     fig = plt.figure()
     plt.plot(
         true_values.flatten(),
@@ -187,7 +189,6 @@ def plot_parity(model,n_func_par=10000, n_input_par=10000):
     plt.savefig(f"Figures/parity.png")
     plt.savefig(f"Figures/parity.pdf")
     plt.close()
-
 
 
 def plot_functions(model):
@@ -356,7 +357,7 @@ def plot_new_posterior(model):
             )
         )
     ranges_dec = []
-    #for ipar, name in enumerate(param_names):
+    # for ipar, name in enumerate(param_names):
     #    ranges_dec.append(
     #        (
     #            decoded[:, ipar].min(),

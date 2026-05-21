@@ -4,7 +4,7 @@ from gonue import logger
 
 
 class SpalartAllmaras_RHS(torch.nn.Module):
-    def __init__(self, Re_tau_round=5200, g_clamp_val:float=1e6):
+    def __init__(self, Re_tau_round=5200, g_clamp_val: float = 1e6):
         logger.info("Creating SA RHS function")
         super(SpalartAllmaras_RHS, self).__init__()
         # Needed for nu
@@ -23,7 +23,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         # Parameters held constant
         self.kappa = 0.41
         self.cv1 = 7.1
-        
+
         self.g_clamp_val = g_clamp_val
         # Function Parameter order
         # 0: sigmav
@@ -51,10 +51,10 @@ class SpalartAllmaras_RHS(torch.nn.Module):
     def get_cw1(
         self, sigmav: torch.Tensor, cb1: torch.Tensor, cb2: torch.Tensor
     ) -> torch.Tensor:
-        #print(f"cb1 = {cb1}")
-        #print(f"kappa = {cb1}")
-        #print(f"cb2 = {cb2}")
-        #print(f"sigmav = {sigmav}")
+        # print(f"cb1 = {cb1}")
+        # print(f"kappa = {cb1}")
+        # print(f"cb2 = {cb2}")
+        # print(f"sigmav = {sigmav}")
 
         return cb1 / self.kappa**2 + (1.0 + cb2) / sigmav
 
@@ -134,7 +134,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         denom = torch.sign(denom) * torch.clamp(torch.abs(denom), min=1e-30)
 
         r = torch.sign(y_star) * nu_tilde_star / denom
-        #r = torch.clamp(r, min=-1e6, max=1e6)
+        # r = torch.clamp(r, min=-1e6, max=1e6)
         return r
 
     def get_fw(
@@ -146,7 +146,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         y_star: torch.Tensor,
         S_tilde_star: torch.Tensor,
         eps: float = 1e-8,
-        g_clamp: bool=True,
+        g_clamp: bool = True,
     ) -> torch.Tensor:
         r = self.get_r(
             dyU_plus=dyU_plus,
@@ -181,7 +181,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         y_star: torch.Tensor,
         S_tilde_star: torch.Tensor,
         eps: float = 1e-8,
-        g_clamp:bool=True,
+        g_clamp: bool = True,
     ) -> torch.Tensor:
         """
         Compute the non-dimensional destruction term D_nu*
@@ -240,7 +240,7 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         dyynu_star: torch.Tensor,
         y_star: torch.Tensor,
         eps: float = 1e-8,
-        g_clamp:bool =True,
+        g_clamp: bool = True,
     ) -> torch.Tensor:
         cw1 = self.get_cw1(sigmav=sigmav, cb1=cb1, cb2=cb2)
         nuT_star = self.get_nuT_star(nu_tilde_star=nu_tilde_star)
@@ -316,7 +316,10 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         return dnudt_star
 
     def forward(
-        self, function_parameters: torch.Tensor, input_parameters: torch.Tensor, g_clamp: bool=True
+        self,
+        function_parameters: torch.Tensor,
+        input_parameters: torch.Tensor,
+        g_clamp: bool = True,
     ) -> torch.Tensor:
         """
         Function parameters is (N, 5)

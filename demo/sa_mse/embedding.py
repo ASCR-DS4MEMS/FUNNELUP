@@ -2,6 +2,7 @@ import os
 
 import numpy as np
 import torch
+from data_utils import assemble_data
 from prettyPlot.plotting import *
 from sklearn.model_selection import train_test_split
 
@@ -14,7 +15,7 @@ from gonue.model.functional_encoder import (
     mse_loss,
 )
 from gonue.utils.torch_utils import load_model
-from data_utils import assemble_data
+
 
 def make_posterior():
     return np.load("model_mcmc9/samples.npz")["samples"][:, :5]
@@ -23,11 +24,12 @@ def make_posterior():
 def make_input_parameters():
     data_folder = "input_pars"
     input_parameters = assemble_data(
-            sols_pickle_filename = os.path.join(data_folder,"sols.pkl"),
-            ders_pickle_filename = os.path.join(data_folder,"derivatives.pkl"),
-            n_points=768,
-            save_data=False,
-            save_path=".")
+        sols_pickle_filename=os.path.join(data_folder, "sols.pkl"),
+        ders_pickle_filename=os.path.join(data_folder, "derivatives.pkl"),
+        n_points=768,
+        save_data=False,
+        save_path=".",
+    )
     np.random.shuffle(input_parameters)
     return input_parameters[:50000]
 
@@ -84,7 +86,7 @@ if __name__ == "__main__":
     )
     train_data_loader, test_data_loader = make_data_input_loader(
         batch_size=256
-        #batch_size=10
+        # batch_size=10
     )
     # model = load_model(model, os.path.join("train_log_save", "model_20000.pt"))
     model.train_model(
@@ -93,7 +95,7 @@ if __name__ == "__main__":
         learning_rate=1e-3,
         learning_rate_end=1e-5,
         batch_size_functional_parameters=256,
-        #batch_size_functional_parameters=5,
+        # batch_size_functional_parameters=5,
         functional_rhs=SpalartAllmaras_RHS(Re_tau_round=5200),
         functional_parameters_sampler=func_param_sampler,
         test_data_loader=test_data_loader,
@@ -108,7 +110,7 @@ if __name__ == "__main__":
         learning_rate=1e-5,
         learning_rate_end=1e-5,
         batch_size_functional_parameters=256,
-        #batch_size_functional_parameters=5,
+        # batch_size_functional_parameters=5,
         functional_rhs=SpalartAllmaras_RHS(Re_tau_round=5200, g_clamp_val=1e8),
         functional_parameters_sampler=func_param_sampler,
         test_data_loader=test_data_loader,
@@ -123,8 +125,10 @@ if __name__ == "__main__":
         learning_rate=1e-5,
         learning_rate_end=1e-5,
         batch_size_functional_parameters=256,
-        #batch_size_functional_parameters=5,
-        functional_rhs=SpalartAllmaras_RHS(Re_tau_round=5200, g_clamp_val=1e12),
+        # batch_size_functional_parameters=5,
+        functional_rhs=SpalartAllmaras_RHS(
+            Re_tau_round=5200, g_clamp_val=1e12
+        ),
         functional_parameters_sampler=func_param_sampler,
         test_data_loader=test_data_loader,
         log_folder="train_log",
@@ -138,8 +142,10 @@ if __name__ == "__main__":
         learning_rate=1e-5,
         learning_rate_end=1e-5,
         batch_size_functional_parameters=256,
-        #batch_size_functional_parameters=5,
-        functional_rhs=SpalartAllmaras_RHS(Re_tau_round=5200, g_clamp_val=1e15),
+        # batch_size_functional_parameters=5,
+        functional_rhs=SpalartAllmaras_RHS(
+            Re_tau_round=5200, g_clamp_val=1e15
+        ),
         functional_parameters_sampler=func_param_sampler,
         test_data_loader=test_data_loader,
         log_folder="train_log",

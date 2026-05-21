@@ -1,8 +1,8 @@
 """
 Rigorous comparison test between PyTorch (sa.py) and NumPy (channelrans1d.sa) implementations.
 
-This test compares the unstable versions of the functions (without numerical stability modifications)
-to verify mathematical equivalence.
+Variables use explicit _star (wall units: normalised by nu/u_tau) and _plus (inner units:
+normalised by u_tau) suffixes throughout to match the naming convention in both implementations.
 """
 
 import sys
@@ -11,7 +11,6 @@ import numpy as np
 import pytest
 import torch
 
-sys.path.insert(0, "submods/ChannelRANS1D")
 from channelrans1d.sa import SpalartAllmaras
 
 from gonue.functions.sa import SpalartAllmaras_RHS
@@ -33,350 +32,308 @@ class TestSAComparison:
     def setup_test_data(self, setup_models):
         torch_model, numpy_model, eps = setup_models
 
-        Y = numpy_model.Y
-        U = numpy_model.get_U_init()
-        nu_tilde = numpy_model.get_nu_tilde_init()
+        y_star = numpy_model.y_star
+        U_plus = numpy_model.get_U_plus_init()
+        nu_tilde_star = numpy_model.get_nu_tilde_star_init()
 
-        state = np.hstack([U, nu_tilde])
-        dyU, dyyU, dynu, dyynu, dynuT = numpy_model.get_spatial_derivatives(
-            state
+        state = np.hstack([U_plus, nu_tilde_star])
+        dyU_plus, dyyU_plus, dynu_star, dyynu_star, dynuT_star, nuT_star = (
+            numpy_model.get_spatial_derivatives(state)
         )
 
         return {
-            "Y": Y,
-            "U": U,
-            "nu_tilde": nu_tilde,
-            "dyU": dyU,
-            "dyyU": dyyU,
-            "dynu": dynu,
-            "dyynu": dyynu,
-            "dynuT": dynuT,
+            "y_star": y_star,
+            "U_plus": U_plus,
+            "nu_tilde_star": nu_tilde_star,
+            "dyU_plus": dyU_plus,
+            "dyyU_plus": dyyU_plus,
+            "dynu_star": dynu_star,
+            "dyynu_star": dyynu_star,
+            "dynuT_star": dynuT_star,
+            "nuT_star": nuT_star,
         }
 
-    def test_get_nuT_exact_match(self, setup_models, setup_test_data):
-        """get_nuT should be identical - same formula"""
+    def test_get_nuT_star(self, setup_models, setup_test_data):
+        """get_nuT_star should be identical - same formula"""
         torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
-        nu_tilde = data["nu_tilde"]
+        nu_tilde_star = data["nu_tilde_star"]
 
-        nuT_numpy = numpy_model.get_nuT(nu_tilde)
-        nu_tilde_torch = torch.from_numpy(nu_tilde).double()
-        nuT_torch = torch_model.get_nuT(nu_tilde_torch).detach().numpy()
+        nuT_star_numpy = numpy_model.get_nuT_star(nu_tilde_star=nu_tilde_star)
+        nu_tilde_star_torch = torch.from_numpy(nu_tilde_star).double()
+        nuT_star_torch = torch_model.get_nuT_star(
+            nu_tilde_star=nu_tilde_star_torch
+        ).detach().numpy()
 
         np.testing.assert_allclose(
-            nuT_torch,
-            nuT_numpy,
-            rtol=1e-10,
-            atol=1e-14,
-            err_msg="get_nuT should be identical",
+            nuT_star_torch,
+            nuT_star_numpy,
+            rtol=1e-14,
+            atol=1e-16,
+            err_msg="get_nuT_star should be identical",
         )
 
-    def test_get_dUdt(self, setup_models, setup_test_data):
+    def test_get_dUdt_plus(self, setup_models, setup_test_data):
         torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
-        U = data["U"]
-        dyU = data["dyU"]
-        dyyU = data["dyyU"]
-        nu_tilde = data["nu_tilde"]
-        dynuT = data["dynuT"]
+        dyU_plus = data["dyU_plus"]
+        dyyU_plus = data["dyyU_plus"]
+        nu_tilde_star = data["nu_tilde_star"]
+        dynuT_star = data["dynuT_star"]
+        nuT_star = data["nuT_star"]
+        y_star = data["y_star"]
 
-        dUdt_numpy = numpy_model.get_dUdt(U, dyU, dyyU, nu_tilde, dynuT)
+        dUdt_plus_numpy = numpy_model.get_dUdt_plus(
+            dyU_plus=dyU_plus,
+            dyyU_plus=dyyU_plus,
+            nu_tilde_star=nu_tilde_star,
+            dynuT_star=dynuT_star,
+            nuT_star=nuT_star,
+        )
 
-        dyU_torch = torch.from_numpy(dyU).double()
-        dyyU_torch = torch.from_numpy(dyyU).double()
-        nu_tilde_torch = torch.from_numpy(nu_tilde).double()
-        dynuT_torch = torch.from_numpy(dynuT).double()
-
-        dUdt_torch = (
-            torch_model.get_dUdt(
-                dyU=dyU_torch,
-                dyyU=dyyU_torch,
-                nu_tilde=nu_tilde_torch,
-                dynuT=dynuT_torch,
+        dUdt_plus_torch = (
+            torch_model.get_dUdt_plus(
+                dyU_plus=torch.from_numpy(dyU_plus).double(),
+                dyyU_plus=torch.from_numpy(dyyU_plus).double(),
+                nu_tilde_star=torch.from_numpy(nu_tilde_star).double(),
+                y_star=torch.from_numpy(y_star).double(),
+                dynuT_star=torch.from_numpy(dynuT_star).double(),
+                nuT_star=torch.from_numpy(nuT_star).double(),
             )
             .detach()
             .numpy()
         )
 
-        mask = data["Y"] > 0
+        mask = y_star > 0
         np.testing.assert_allclose(
-            dUdt_torch[mask], dUdt_numpy[mask], rtol=1e-8, atol=1e-12
+            dUdt_plus_torch[mask], dUdt_plus_numpy[mask], rtol=1e-14, atol=1e-15
         )
 
-    def test_get_S_tilde(self, setup_models, setup_test_data):
+    def test_get_S_tilde_star(self, setup_models, setup_test_data):
         torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
-        dyU = data["dyU"]
-        nu_tilde = data["nu_tilde"]
-        Y = data["Y"]
+        dyU_plus = data["dyU_plus"]
+        nu_tilde_star = data["nu_tilde_star"]
+        nuT_star = data["nuT_star"]
+        y_star = data["y_star"]
 
-        Stilde_numpy = numpy_model.get_Stilde(dyU, nu_tilde)
-
-        dyU_torch = torch.from_numpy(dyU).double()
-        nu_tilde_torch = torch.from_numpy(nu_tilde).double()
-        Y_torch = torch.from_numpy(Y).double()
-
-        nuT = torch_model.get_nuT(nu_tilde_torch)
-        S_tilde_torch = (
-            dyU_torch
-            + (-(nu_tilde_torch**2) / (torch_model.nu + nuT) + nu_tilde_torch)
-            / (torch_model.kappa * Y_torch) ** 2
+        Stilde_star_numpy = numpy_model.get_Stilde_star(
+            dyU_plus=dyU_plus,
+            nu_tilde_star=nu_tilde_star,
+            nuT_star=nuT_star,
         )
 
-        mask = Y > 0
+        Stilde_star_torch = (
+            torch_model.get_S_tilde_star(
+                dyU_plus=torch.from_numpy(dyU_plus).double(),
+                nu_tilde_star=torch.from_numpy(nu_tilde_star).double(),
+                y_star=torch.from_numpy(y_star).double(),
+                nuT_star=torch.from_numpy(nuT_star).double(),
+            )
+            .detach()
+            .numpy()
+        )
+
+        mask = y_star > 0
         np.testing.assert_allclose(
-            S_tilde_torch[mask].detach().numpy(),
-            Stilde_numpy[mask],
-            rtol=1e-10,
-            atol=1e-14,
+            Stilde_star_torch[mask],
+            Stilde_star_numpy[mask],
+            rtol=1e-14,
+            atol=1e-15,
         )
 
-    def test_get_Pnu_unstable(self, setup_models, setup_test_data):
+    def test_get_Pnu_star(self, setup_models, setup_test_data):
         torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
-        dyU = data["dyU"]
-        nu_tilde = data["nu_tilde"]
-        Y = data["Y"]
-        cb1 = numpy_model.cb1
+        dyU_plus = data["dyU_plus"]
+        nu_tilde_star = data["nu_tilde_star"]
+        nuT_star = data["nuT_star"]
+        y_star = data["y_star"]
+        cb1 = numpy_model.sa_coeffs.cb1
 
-        Pnu_numpy = numpy_model.get_Pnu(dyU, nu_tilde)
+        Stilde_star_numpy = numpy_model.get_Stilde_star(
+            dyU_plus=dyU_plus, nu_tilde_star=nu_tilde_star, nuT_star=nuT_star
+        )
+        Pnu_star_numpy = numpy_model.get_Pnu_star(
+            dyU_plus=dyU_plus,
+            nu_tilde_star=nu_tilde_star,
+            S_tilde_star=Stilde_star_numpy,
+        )
 
-        dyU_torch = torch.from_numpy(dyU).double()
-        nu_tilde_torch = torch.from_numpy(nu_tilde).double()
-        Y_torch = torch.from_numpy(Y).double()
+        y_star_torch = torch.from_numpy(y_star).double()
+        dyU_plus_torch = torch.from_numpy(dyU_plus).double()
+        nu_tilde_star_torch = torch.from_numpy(nu_tilde_star).double()
+        nuT_star_torch = torch.from_numpy(nuT_star).double()
         cb1_torch = torch.tensor(cb1).double()
 
-        Pnu_torch = (
-            torch_model.get_Pnu_unstable(
+        S_tilde_star_torch = torch_model.get_S_tilde_star(
+            dyU_plus=dyU_plus_torch,
+            nu_tilde_star=nu_tilde_star_torch,
+            y_star=y_star_torch,
+            nuT_star=nuT_star_torch,
+        )
+        Pnu_star_torch = (
+            torch_model.get_Pnu_star(
                 cb1=cb1_torch,
-                dyU=dyU_torch,
-                nu_tilde=nu_tilde_torch,
-                y=Y_torch,
+                dyU_plus=dyU_plus_torch,
+                nu_tilde_star=nu_tilde_star_torch,
+                y_star=y_star_torch,
+                S_tilde_star=S_tilde_star_torch,
             )
             .detach()
             .numpy()
         )
 
-        mask = Y > 0
+        mask = y_star > 0
         np.testing.assert_allclose(
-            Pnu_torch[mask], Pnu_numpy[mask], rtol=1e-8, atol=1e-12
+            Pnu_star_torch[mask], Pnu_star_numpy[mask], rtol=1e-8, atol=1e-12
         )
 
-    @pytest.mark.xfail(
-        reason="Stable version intentionally differs from reference due to numerical stability modifications"
-    )
-    def test_get_Pnu_stable_differs(self, setup_models, setup_test_data):
+    def test_get_Dnu_star(self, setup_models, setup_test_data):
         torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
-        dyU = data["dyU"]
-        nu_tilde = data["nu_tilde"]
-        Y = data["Y"]
-        cb1 = numpy_model.cb1
+        dyU_plus = data["dyU_plus"]
+        nu_tilde_star = data["nu_tilde_star"]
+        nuT_star = data["nuT_star"]
+        y_star = data["y_star"]
 
-        Pnu_numpy = numpy_model.get_Pnu(dyU, nu_tilde)
+        sigmav = numpy_model.sa_coeffs.sigmav
+        cb1 = numpy_model.sa_coeffs.cb1
+        cb2 = numpy_model.sa_coeffs.cb2
+        cw2 = numpy_model.sa_coeffs.cw2
+        cw3 = numpy_model.sa_coeffs.cw3
 
-        dyU_torch = torch.from_numpy(dyU).double()
-        nu_tilde_torch = torch.from_numpy(nu_tilde).double()
-        Y_torch = torch.from_numpy(Y).double()
+        Stilde_star_numpy = numpy_model.get_Stilde_star(
+            dyU_plus=dyU_plus, nu_tilde_star=nu_tilde_star, nuT_star=nuT_star
+        )
+        Dnu_star_numpy = numpy_model.get_Dnu_star(
+            dyU_plus=dyU_plus,
+            nu_tilde_star=nu_tilde_star,
+            S_tilde_star=Stilde_star_numpy,
+        )
+
+        y_star_torch = torch.from_numpy(y_star).double()
+        dyU_plus_torch = torch.from_numpy(dyU_plus).double()
+        nu_tilde_star_torch = torch.from_numpy(nu_tilde_star).double()
+        nuT_star_torch = torch.from_numpy(nuT_star).double()
+        sigmav_torch = torch.tensor(sigmav).double()
         cb1_torch = torch.tensor(cb1).double()
+        cb2_torch = torch.tensor(cb2).double()
+        cw2_torch = torch.tensor(cw2).double()
+        cw3_torch = torch.tensor(cw3).double()
 
-        Pnu_torch = (
-            torch_model.get_Pnu(
-                cb1=cb1_torch,
-                dyU=dyU_torch,
-                nu_tilde=nu_tilde_torch,
-                y=Y_torch,
-                eps=eps,
+        cw1_torch = torch_model.get_cw1(
+            sigmav=sigmav_torch, cb1=cb1_torch, cb2=cb2_torch
+        )
+        S_tilde_star_torch = torch_model.get_S_tilde_star(
+            dyU_plus=dyU_plus_torch,
+            nu_tilde_star=nu_tilde_star_torch,
+            y_star=y_star_torch,
+            nuT_star=nuT_star_torch,
+        )
+        Dnu_star_torch = (
+            torch_model.get_Dnu_star(
+                cw1=cw1_torch,
+                cw2=cw2_torch,
+                cw3=cw3_torch,
+                dyU_plus=dyU_plus_torch,
+                nu_tilde_star=nu_tilde_star_torch,
+                y_star=y_star_torch,
+                S_tilde_star=S_tilde_star_torch,
             )
             .detach()
             .numpy()
         )
 
-        mask = Y > 0
+        mask = y_star > 0
         np.testing.assert_allclose(
-            Pnu_torch[mask], Pnu_numpy[mask], rtol=1e-8, atol=1e-12
+            Dnu_star_torch[mask], Dnu_star_numpy[mask], rtol=1e-7, atol=1e-9
         )
 
-    def test_get_Enu_unstable(self, setup_models, setup_test_data):
+    def test_get_Tnu_star(self, setup_models, setup_test_data):
         torch_model, numpy_model, eps = setup_models
         data = setup_test_data
 
-        dyU = data["dyU"]
-        nu_tilde = data["nu_tilde"]
-        Y = data["Y"]
+        nu_tilde_star = data["nu_tilde_star"]
+        dynu_star = data["dynu_star"]
+        dyynu_star = data["dyynu_star"]
+        y_star = data["y_star"]
 
-        sigmav = numpy_model.sigmav
-        cb1 = numpy_model.cb1
-        cb2 = numpy_model.cb2
-        cw2 = numpy_model.cw2
-        cw3 = numpy_model.cw3
+        sigmav = numpy_model.sa_coeffs.sigmav
+        cb2 = numpy_model.sa_coeffs.cb2
 
-        Enu_numpy = numpy_model.get_Enu(dyU, nu_tilde)
+        Tnu_star_numpy = numpy_model.get_Tnu_star(
+            nu_tilde_star=nu_tilde_star,
+            dynu_star=dynu_star,
+            dyynu_star=dyynu_star,
+        )
 
-        dyU_torch = torch.from_numpy(dyU).double()
-        nu_tilde_torch = torch.from_numpy(nu_tilde).double()
-        Y_torch = torch.from_numpy(Y).double()
+        Tnu_star_torch = (
+            torch_model.get_Tnu_star(
+                sigmav=torch.tensor(sigmav).double(),
+                cb2=torch.tensor(cb2).double(),
+                nu_tilde_star=torch.from_numpy(nu_tilde_star).double(),
+                y_star=torch.from_numpy(y_star).double(),
+                dynu_star=torch.from_numpy(dynu_star).double(),
+                dyynu_star=torch.from_numpy(dyynu_star).double(),
+            )
+            .detach()
+            .numpy()
+        )
 
-        Enu_torch = (
-            torch_model.get_Enu_unstable(
+        mask = y_star > 0
+        np.testing.assert_allclose(
+            Tnu_star_torch[mask], Tnu_star_numpy[mask], rtol=1e-7, atol=1e-8
+        )
+
+    def test_get_dnudt_star(self, setup_models, setup_test_data):
+        torch_model, numpy_model, eps = setup_models
+        data = setup_test_data
+
+        dyU_plus = data["dyU_plus"]
+        nu_tilde_star = data["nu_tilde_star"]
+        dynu_star = data["dynu_star"]
+        dyynu_star = data["dyynu_star"]
+        nuT_star = data["nuT_star"]
+        y_star = data["y_star"]
+
+        sigmav = numpy_model.sa_coeffs.sigmav
+        cb1 = numpy_model.sa_coeffs.cb1
+        cb2 = numpy_model.sa_coeffs.cb2
+        cw2 = numpy_model.sa_coeffs.cw2
+        cw3 = numpy_model.sa_coeffs.cw3
+
+        dnudt_star_numpy = numpy_model.get_dnudt_star(
+            dyU_plus=dyU_plus,
+            nu_tilde_star=nu_tilde_star,
+            dynu_star=dynu_star,
+            dyynu_star=dyynu_star,
+            nuT_star=nuT_star,
+        )
+
+        dnudt_star_torch = (
+            torch_model.get_dnudt_star(
                 sigmav=torch.tensor(sigmav).double(),
                 cb1=torch.tensor(cb1).double(),
                 cb2=torch.tensor(cb2).double(),
                 cw2=torch.tensor(cw2).double(),
                 cw3=torch.tensor(cw3).double(),
-                dyU=dyU_torch,
-                nu_tilde=nu_tilde_torch,
-                y=Y_torch,
+                dyU_plus=torch.from_numpy(dyU_plus).double(),
+                nu_tilde_star=torch.from_numpy(nu_tilde_star).double(),
+                dynu_star=torch.from_numpy(dynu_star).double(),
+                dyynu_star=torch.from_numpy(dyynu_star).double(),
+                y_star=torch.from_numpy(y_star).double(),
             )
             .detach()
             .numpy()
         )
 
-        mask = Y > 0
+        mask = y_star > 0
         np.testing.assert_allclose(
-            Enu_torch[mask], Enu_numpy[mask], rtol=1e-6, atol=1e-8
-        )
-
-    @pytest.mark.xfail(
-        reason="Stable version intentionally differs from reference due to numerical stability modifications"
-    )
-    def test_get_Enu_stable_differs(self, setup_models, setup_test_data):
-        torch_model, numpy_model, eps = setup_models
-        data = setup_test_data
-
-        dyU = data["dyU"]
-        nu_tilde = data["nu_tilde"]
-        Y = data["Y"]
-
-        sigmav = numpy_model.sigmav
-        cb1 = numpy_model.cb1
-        cb2 = numpy_model.cb2
-        cw2 = numpy_model.cw2
-        cw3 = numpy_model.cw3
-
-        Enu_numpy = numpy_model.get_Enu(dyU, nu_tilde)
-
-        dyU_torch = torch.from_numpy(dyU).double()
-        nu_tilde_torch = torch.from_numpy(nu_tilde).double()
-        Y_torch = torch.from_numpy(Y).double()
-
-        Enu_torch = (
-            torch_model.get_Enu(
-                sigmav=torch.tensor(sigmav).double(),
-                cb1=torch.tensor(cb1).double(),
-                cb2=torch.tensor(cb2).double(),
-                cw2=torch.tensor(cw2).double(),
-                cw3=torch.tensor(cw3).double(),
-                dyU=dyU_torch,
-                nu_tilde=nu_tilde_torch,
-                y=Y_torch,
-                eps=eps,
-            )
-            .detach()
-            .numpy()
-        )
-
-        mask = Y > 0
-        np.testing.assert_allclose(
-            Enu_torch[mask], Enu_numpy[mask], rtol=1e-6, atol=1e-8
-        )
-
-    def test_get_dnudt_unstable(self, setup_models, setup_test_data):
-        torch_model, numpy_model, eps = setup_models
-        data = setup_test_data
-
-        U = data["U"]
-        dyU = data["dyU"]
-        nu_tilde = data["nu_tilde"]
-        dynu = data["dynu"]
-        dyynu = data["dyynu"]
-        Y = data["Y"]
-
-        sigmav = numpy_model.sigmav
-        cb1 = numpy_model.cb1
-        cb2 = numpy_model.cb2
-        cw2 = numpy_model.cw2
-        cw3 = numpy_model.cw3
-
-        dnudt_numpy = numpy_model.get_dnudt(U, dyU, nu_tilde, dynu, dyynu)
-
-        U_torch = torch.from_numpy(U).double()
-        dyU_torch = torch.from_numpy(dyU).double()
-        nu_tilde_torch = torch.from_numpy(nu_tilde).double()
-        dynu_torch = torch.from_numpy(dynu).double()
-        dyynu_torch = torch.from_numpy(dyynu).double()
-        Y_torch = torch.from_numpy(Y).double()
-
-        dnudt_torch = (
-            torch_model.get_dnudt_unstable(
-                sigmav=torch.tensor(sigmav).double(),
-                cb1=torch.tensor(cb1).double(),
-                cb2=torch.tensor(cb2).double(),
-                cw2=torch.tensor(cw2).double(),
-                cw3=torch.tensor(cw3).double(),
-                U=U_torch,
-                dyU=dyU_torch,
-                nu_tilde=nu_tilde_torch,
-                dynu=dynu_torch,
-                dyynu=dyynu_torch,
-                y=Y_torch,
-            )
-            .detach()
-            .numpy()
-        )
-
-        mask = Y > 0
-        np.testing.assert_allclose(
-            dnudt_torch[mask], dnudt_numpy[mask], rtol=1e-6, atol=1e-8
-        )
-
-    @pytest.mark.xfail(
-        reason="Stable version intentionally differs from reference due to numerical stability modifications"
-    )
-    def test_get_dnudt_stable_differs(self, setup_models, setup_test_data):
-        torch_model, numpy_model, eps = setup_models
-        data = setup_test_data
-
-        U = data["U"]
-        dyU = data["dyU"]
-        nu_tilde = data["nu_tilde"]
-        dynu = data["dynu"]
-        dyynu = data["dyynu"]
-        Y = data["Y"]
-
-        sigmav = numpy_model.sigmav
-        cb1 = numpy_model.cb1
-        cb2 = numpy_model.cb2
-        cw2 = numpy_model.cw2
-        cw3 = numpy_model.cw3
-
-        dnudt_numpy = numpy_model.get_dnudt(U, dyU, nu_tilde, dynu, dyynu)
-
-        dnudt_torch = (
-            torch_model.get_dnudt(
-                sigmav=torch.tensor(sigmav).double(),
-                cb1=torch.tensor(cb1).double(),
-                cb2=torch.tensor(cb2).double(),
-                cw2=torch.tensor(cw2).double(),
-                cw3=torch.tensor(cw3).double(),
-                U=torch.from_numpy(U).double(),
-                dyU=torch.from_numpy(dyU).double(),
-                nu_tilde=torch.from_numpy(nu_tilde).double(),
-                dynu=torch.from_numpy(dynu).double(),
-                dyynu=torch.from_numpy(dyynu).double(),
-                y=torch.from_numpy(Y).double(),
-                eps=eps,
-            )
-            .detach()
-            .numpy()
-        )
-
-        mask = Y > 0
-        np.testing.assert_allclose(
-            dnudt_torch[mask], dnudt_numpy[mask], rtol=1e-6, atol=1e-8
+            dnudt_star_torch[mask], dnudt_star_numpy[mask], rtol=1e-7, atol=1e-8
         )
