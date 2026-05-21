@@ -10,7 +10,6 @@ import sys
 import numpy as np
 import pytest
 import torch
-
 from channelrans1d.sa import SpalartAllmaras
 
 from gonue.functions.sa import SpalartAllmaras_RHS
@@ -62,9 +61,11 @@ class TestSAComparison:
 
         nuT_star_numpy = numpy_model.get_nuT_star(nu_tilde_star=nu_tilde_star)
         nu_tilde_star_torch = torch.from_numpy(nu_tilde_star).double()
-        nuT_star_torch = torch_model.get_nuT_star(
-            nu_tilde_star=nu_tilde_star_torch
-        ).detach().numpy()
+        nuT_star_torch = (
+            torch_model.get_nuT_star(nu_tilde_star=nu_tilde_star_torch)
+            .detach()
+            .numpy()
+        )
 
         np.testing.assert_allclose(
             nuT_star_torch,
@@ -108,7 +109,10 @@ class TestSAComparison:
 
         mask = y_star > 0
         np.testing.assert_allclose(
-            dUdt_plus_torch[mask], dUdt_plus_numpy[mask], rtol=1e-14, atol=1e-15
+            dUdt_plus_torch[mask],
+            dUdt_plus_numpy[mask],
+            rtol=1e-14,
+            atol=1e-15,
         )
 
     def test_get_S_tilde_star(self, setup_models, setup_test_data):
@@ -335,5 +339,8 @@ class TestSAComparison:
 
         mask = y_star > 0
         np.testing.assert_allclose(
-            dnudt_star_torch[mask], dnudt_star_numpy[mask], rtol=1e-7, atol=1e-8
+            dnudt_star_torch[mask],
+            dnudt_star_numpy[mask],
+            rtol=1e-7,
+            atol=1e-8,
         )
