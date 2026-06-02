@@ -29,6 +29,9 @@ dependencies = [
     "channelrans1d@git+https://github.com/moprak-nrel/ChannelRANS1D.git@main",
 ]
 
+[project.optional-dependencies]
+active-subspace = ["athena-mathlab"]
+
 [tool.setuptools.packages.find]
 where = ["."]
 
