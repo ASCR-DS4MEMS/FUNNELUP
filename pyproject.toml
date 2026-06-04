@@ -30,7 +30,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-active-subspace = ["athena-mathlab"]
 
 [tool.setuptools.packages.find]
 where = ["."]
