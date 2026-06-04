@@ -17,13 +17,13 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from gonue.functions.bnn_chi import (
-    BNN_CHI,
     _OTPT_SCALE,
+    BNN_CHI,
     inv_scale_output_lrm_torch,
 )
 
-N_HIDDEN = 1480   # shared hidden weights (4 layers: W+b each)
-N_OUTPUT = 21     # output layer weights per head (Wout 20 + bout 1)
+N_HIDDEN = 1480  # shared hidden weights (4 layers: W+b each)
+N_OUTPUT = 21  # output layer weights per head (Wout 20 + bout 1)
 N_PARAMS = N_HIDDEN + N_OUTPUT + N_OUTPUT + 1  # = 1523
 
 
@@ -48,14 +48,28 @@ class BNN_CHI_ALE(nn.Module):
         """Load both heads from bestLRM10D_posterior.npz."""
         data = np.load(npz_path)
         bnn_mu = BNN_CHI(
-            D_X=10, D_H=20, N_H=4, D_Y=1,
-            posterior_mu=torch.from_numpy(data["w_mean_mu"].astype(np.float32)),
-            posterior_sigma=torch.from_numpy(data["w_std_mu"].astype(np.float32)),
+            D_X=10,
+            D_H=20,
+            N_H=4,
+            D_Y=1,
+            posterior_mu=torch.from_numpy(
+                data["w_mean_mu"].astype(np.float32)
+            ),
+            posterior_sigma=torch.from_numpy(
+                data["w_std_mu"].astype(np.float32)
+            ),
         )
         bnn_sigma = BNN_CHI(
-            D_X=10, D_H=20, N_H=4, D_Y=1,
-            posterior_mu=torch.from_numpy(data["w_mean_sigma"].astype(np.float32)),
-            posterior_sigma=torch.from_numpy(data["w_std_sigma"].astype(np.float32)),
+            D_X=10,
+            D_H=20,
+            N_H=4,
+            D_Y=1,
+            posterior_mu=torch.from_numpy(
+                data["w_mean_sigma"].astype(np.float32)
+            ),
+            posterior_sigma=torch.from_numpy(
+                data["w_std_sigma"].astype(np.float32)
+            ),
         )
         return cls(bnn_mu, bnn_sigma)
 
@@ -66,18 +80,22 @@ class BNN_CHI_ALE(nn.Module):
         -------
         Independent Normal with mean/std of shape (1523,).
         """
-        mu = torch.cat([
-            self.bnn_mu.posterior_mu[:N_HIDDEN],       # shared hidden means
-            self.bnn_mu.posterior_mu[N_HIDDEN:],       # mu output means
-            self.bnn_sigma.posterior_mu[N_HIDDEN:],    # sigma output means
-            torch.zeros(1),                            # w_ale mean = 0
-        ])
-        sigma = torch.cat([
-            self.bnn_mu.posterior_sigma[:N_HIDDEN],    # shared hidden stds
-            self.bnn_mu.posterior_sigma[N_HIDDEN:],    # mu output stds
-            self.bnn_sigma.posterior_sigma[N_HIDDEN:], # sigma output stds
-            torch.ones(1),                             # w_ale std = 1
-        ])
+        mu = torch.cat(
+            [
+                self.bnn_mu.posterior_mu[:N_HIDDEN],  # shared hidden means
+                self.bnn_mu.posterior_mu[N_HIDDEN:],  # mu output means
+                self.bnn_sigma.posterior_mu[N_HIDDEN:],  # sigma output means
+                torch.zeros(1),  # w_ale mean = 0
+            ]
+        )
+        sigma = torch.cat(
+            [
+                self.bnn_mu.posterior_sigma[:N_HIDDEN],  # shared hidden stds
+                self.bnn_mu.posterior_sigma[N_HIDDEN:],  # mu output stds
+                self.bnn_sigma.posterior_sigma[N_HIDDEN:],  # sigma output stds
+                torch.ones(1),  # w_ale std = 1
+            ]
+        )
         return torch.distributions.Independent(
             torch.distributions.Normal(mu, sigma),
             reinterpreted_batch_ndims=1,
@@ -85,11 +103,13 @@ class BNN_CHI_ALE(nn.Module):
 
     def _split(self, theta: torch.Tensor):
         """Split (N, 1523) theta into (w_mu, w_sigma, w_ale)."""
-        w_hidden   = theta[:, :N_HIDDEN]                          # (N, 1480)
-        w_mu_out   = theta[:, N_HIDDEN : N_HIDDEN + N_OUTPUT]     # (N, 21)
-        w_sigma_out= theta[:, N_HIDDEN + N_OUTPUT : N_HIDDEN + 2 * N_OUTPUT]  # (N, 21)
-        w_ale      = theta[:, -1]                                  # (N,)
-        w_mu    = torch.cat([w_hidden, w_mu_out],    dim=1)  # (N, 1501)
+        w_hidden = theta[:, :N_HIDDEN]  # (N, 1480)
+        w_mu_out = theta[:, N_HIDDEN : N_HIDDEN + N_OUTPUT]  # (N, 21)
+        w_sigma_out = theta[
+            :, N_HIDDEN + N_OUTPUT : N_HIDDEN + 2 * N_OUTPUT
+        ]  # (N, 21)
+        w_ale = theta[:, -1]  # (N,)
+        w_mu = torch.cat([w_hidden, w_mu_out], dim=1)  # (N, 1501)
         w_sigma = torch.cat([w_hidden, w_sigma_out], dim=1)  # (N, 1501)
         return w_mu, w_sigma, w_ale
 
@@ -113,11 +133,13 @@ class BNN_CHI_ALE(nn.Module):
         """
         w_mu, w_sigma, w_ale = self._split(functional_parameters)
 
-        mu_scaled   = self.bnn_mu.forward(w_mu, input_parameters)     # (N, M)
-        mu_phys     = inv_scale_output_lrm_torch(mu_scaled, input_parameters)  # (N, M)
+        mu_scaled = self.bnn_mu.forward(w_mu, input_parameters)  # (N, M)
+        mu_phys = inv_scale_output_lrm_torch(
+            mu_scaled, input_parameters
+        )  # (N, M)
 
-        sigma_raw   = self.bnn_sigma.forward(w_sigma, input_parameters)  # (N, M)
-        sigma_phys  = F.softplus(sigma_raw) / float(_OTPT_SCALE)          # (N, M)
+        sigma_raw = self.bnn_sigma.forward(w_sigma, input_parameters)  # (N, M)
+        sigma_phys = F.softplus(sigma_raw) / float(_OTPT_SCALE)  # (N, M)
 
         return mu_phys + w_ale.unsqueeze(1) * sigma_phys  # (N, M)
 
@@ -141,12 +163,16 @@ class BNN_CHI_ALE(nn.Module):
         """
         w_mu, w_sigma, w_ale = self._split(functional_parameters)
 
-        mu_scaled  = self.bnn_mu.simple_forward(w_mu, input_parameters)   # (N,)
-        mu_phys    = inv_scale_output_lrm_torch(
+        mu_scaled = self.bnn_mu.simple_forward(w_mu, input_parameters)  # (N,)
+        mu_phys = inv_scale_output_lrm_torch(
             mu_scaled.unsqueeze(0), input_parameters
-        ).squeeze(0)  # (N,)
+        ).squeeze(
+            0
+        )  # (N,)
 
-        sigma_raw  = self.bnn_sigma.simple_forward(w_sigma, input_parameters)  # (N,)
-        sigma_phys = F.softplus(sigma_raw) / float(_OTPT_SCALE)                 # (N,)
+        sigma_raw = self.bnn_sigma.simple_forward(
+            w_sigma, input_parameters
+        )  # (N,)
+        sigma_phys = F.softplus(sigma_raw) / float(_OTPT_SCALE)  # (N,)
 
         return mu_phys + w_ale * sigma_phys  # (N,)
