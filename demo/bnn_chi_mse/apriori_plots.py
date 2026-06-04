@@ -98,7 +98,7 @@ def main() -> None:
     os.makedirs(FIGURE_DIR, exist_ok=True)
 
     # -- load data
-    print("Loading data …")
+    print("Loading data ...")
     ds = np.load(DATA_PATH)
     x_scaled = ds["Xtest"][::SUBSAMPLE].astype(np.float32)  # (M, 10) already scaled
     y_scaled = ds["Ytest"][::SUBSAMPLE, 0].astype(np.float32)  # (M,) already scaled
@@ -123,7 +123,7 @@ def main() -> None:
     w_sigma_samples = bnn_sigma.sample_weights(N_WEIGHT_SAMPLES)  # (N, 1501)
 
     # -- evaluate predictions
-    print(f"Evaluating {N_WEIGHT_SAMPLES} weight samples on {M} points …")
+    print(f"Evaluating {N_WEIGHT_SAMPLES} weight samples on {M} points ...")
     x_t = torch.from_numpy(x_scaled)
     with torch.no_grad():
         preds_scaled = bnn.forward(w_samples, x_t).numpy()          # (N, M)
