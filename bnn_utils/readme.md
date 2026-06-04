@@ -12,6 +12,7 @@ conda create -n tfenv python=3.11 -y
 conda activate tfenv
 
 pip install tensorflow-macos tensorflow-metal tensorflow_probability==0.24.0 tf-keras
+pip install "numpy<2.0"   # TF 2.16 requires numpy<2; pip may have upgraded it
 
 conda deactivate
 ```
@@ -31,9 +32,9 @@ conda deactivate
 
 `bnn_utils/bestLRM10D_posterior.npz` — four arrays, all shape `(1501,)`:
 
-`w_mean_mu` | posterior mean of the **mu-head** weights |
+`w_mean_mu` | posterior mean of the mu-head weights |
 `w_std_mu` | posterior std of the mu-head weights |
-`w_mean_sigma` | posterior mean of the **sigma-head** weights |
+`w_mean_sigma` | posterior mean of the sigma-head weights |
 `w_std_sigma` | posterior std of the sigma-head weights |
 
 `BNN_CHI.from_file()` reads `w_mean_mu` and `w_std_mu` (the epistemic mu-head).
