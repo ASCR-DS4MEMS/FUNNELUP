@@ -16,7 +16,11 @@ import os
 import numpy as np
 import torch
 
-from gonue.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical, inv_scale_output_lrm
+from gonue.functions.bnn_chi import (
+    BNN_CHI,
+    BNN_CHI_Physical,
+    inv_scale_output_lrm,
+)
 from gonue.utils.active_subspace import (
     Scalarization,
     compute_active_subspace_gradients,
@@ -39,9 +43,9 @@ DATA_PATH = os.path.join(
 )
 LOG_FOLDER = os.path.join(os.path.dirname(__file__), "train_log")
 
-N_AS = 1              # number of active variables to retain
-N_SAMPLES = 500       # weight samples used to build the gradient matrix
-N_INPUT_BATCH = 500   # input points used for scalarization
+N_AS = 1  # number of active variables to retain
+N_SAMPLES = 500  # weight samples used to build the gradient matrix
+N_INPUT_BATCH = 500  # input points used for scalarization
 
 SCALARIZATIONS = [
     Scalarization.MEAN,
@@ -77,7 +81,9 @@ def main() -> None:
     w_samples = bnn.sample_weights(N_SAMPLES)  # (N_SAMPLES, 1501)
 
     for scal in SCALARIZATIONS:
-        print(f"\n── {scal.name} ─────────────────────────────────────────────")
+        print(
+            f"\n── {scal.name} ─────────────────────────────────────────────"
+        )
         y_t = y_true_t if scal in _REQUIRES_Y_TRUE else None
 
         print(f"  Computing gradient matrix ...")

@@ -1,7 +1,7 @@
 """
 Gradient computation for active subspace analysis of GONUE functions.
 
-GONUE function ``f(w, x)`` maps a weight vector ``w`` (functional parameters) and 
+GONUE function ``f(w, x)`` maps a weight vector ``w`` (functional parameters) and
 an input point ``x`` to a scalar prediction.
 For the active subspace we need a scalar function of ``w``.  This  is the point of the
 scalarization (we reduce the function of x to a scalar)
@@ -9,11 +9,11 @@ scalarization (we reduce the function of x to a scalar)
 The choice of scalarization is not unique and changes active directions.
 
 Scalarizations
-* ``MEAN``     — E_x[f(w,x)]        
+* ``MEAN``     — E_x[f(w,x)]
 * ``RMS``      — sqrt(E_x[f(w,x)²])
 * ``MSE``      — E_x[(f(w,x) − y)²]
 * ``MSE_INV``  — 1 / (E_x[(f(w,x) − y)²] + ε)
-* ``KL``       — E_x[y·log(y / f(w,x))] 
+* ``KL``       — E_x[y·log(y / f(w,x))]
 """
 
 from enum import Enum, auto

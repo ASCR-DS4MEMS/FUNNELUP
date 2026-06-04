@@ -26,12 +26,12 @@ def conditional_average(
         Conditional average at each bin centre, shape (nbin,).
     """
 
-    if len(x.shape) == 2 and x.shape[1]==1:
-        x = x[:,0]
-    if len(y.shape) == 2 and y.shape[1]==1:
-        y = y[:,0]
-    assert len(x.shape)==1
-    assert len(y.shape)==1
+    if len(x.shape) == 2 and x.shape[1] == 1:
+        x = x[:, 0]
+    if len(y.shape) == 2 and y.shape[1] == 1:
+        y = y[:, 0]
+    assert len(x.shape) == 1
+    assert len(y.shape) == 1
 
     assert len(x) == len(
         y

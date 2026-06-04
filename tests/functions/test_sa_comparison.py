@@ -10,7 +10,6 @@ import sys
 import numpy as np
 import pytest
 import torch
-
 from channelrans1d.sa import SpalartAllmaras
 
 from gonue.functions.sa import SpalartAllmaras_RHS

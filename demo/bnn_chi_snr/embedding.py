@@ -56,10 +56,10 @@ def main() -> None:
 
     print("Loading BNN posterior ...")
     bnn = BNN_CHI.from_file(POSTERIOR_PATH)
-    mu = bnn.posterior_mu.numpy()        # (1501,)
+    mu = bnn.posterior_mu.numpy()  # (1501,)
     sigma = bnn.posterior_sigma.numpy()  # (1501,)
 
-    snr = np.abs(mu) / (sigma + 1e-8)   # (1501,)
+    snr = np.abs(mu) / (sigma + 1e-8)  # (1501,)
     i_max = int(np.argmax(snr))
 
     bias_mask = _bias_mask()

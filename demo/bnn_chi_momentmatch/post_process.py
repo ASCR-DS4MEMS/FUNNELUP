@@ -81,7 +81,11 @@ def _read_test_loss(log_folder):
 def _get_model_it(log_folder):
     iterations = []
     for fn in os.listdir(log_folder):
-        if fn.startswith("model_") and fn.endswith(".pt") and "final" not in fn:
+        if (
+            fn.startswith("model_")
+            and fn.endswith(".pt")
+            and "final" not in fn
+        ):
             iterations.append(int(fn[6 : fn.index(".pt")]))
     return np.array(iterations)
 
@@ -127,10 +131,12 @@ def _preds_physical(bnn, x_scaled, w_samples):
     x_t = torch.from_numpy(x_scaled)
     with torch.no_grad():
         preds_sc = bnn.forward(w_samples, x_t).numpy()  # (N, M)
-    return np.stack([
-        inv_scale_output_lrm(preds_sc[i], x_scaled)
-        for i in range(preds_sc.shape[0])
-    ])  # (N, M)
+    return np.stack(
+        [
+            inv_scale_output_lrm(preds_sc[i], x_scaled)
+            for i in range(preds_sc.shape[0])
+        ]
+    )  # (N, M)
 
 
 def _decode_weights(model, w_samples_t):
@@ -189,25 +195,44 @@ def diagnose_std(std_orig, std_dec, figure_dir):
     collapse_ratio = std_dec.mean() / (std_orig.mean() + 1e-12)
 
     print("\n── std diagnostic ──────────────────────────────────────────")
-    print(f"  std_orig  mean={std_orig.mean():.4g}  median={np.median(std_orig):.4g}"
-          f"  min={std_orig.min():.4g}  max={std_orig.max():.4g}")
-    print(f"  std_dec   mean={std_dec.mean():.4g}  median={np.median(std_dec):.4g}"
-          f"  min={std_dec.min():.4g}  max={std_dec.max():.4g}")
-    print(f"  collapse ratio  mean(std_dec)/mean(std_orig) = {collapse_ratio:.4f}")
+    print(
+        f"  std_orig  mean={std_orig.mean():.4g}  median={np.median(std_orig):.4g}"
+        f"  min={std_orig.min():.4g}  max={std_orig.max():.4g}"
+    )
+    print(
+        f"  std_dec   mean={std_dec.mean():.4g}  median={np.median(std_dec):.4g}"
+        f"  min={std_dec.min():.4g}  max={std_dec.max():.4g}"
+    )
+    print(
+        f"  collapse ratio  mean(std_dec)/mean(std_orig) = {collapse_ratio:.4f}"
+    )
     print(f"  Pearson r(std_orig, std_dec)                 = {corr:.4f}")
     if collapse_ratio < 0.1:
-        print("  -> POSTERIOR COLLAPSE: decoded weights nearly identical across"
-              " samples — the embedding discards epistemic variance.")
+        print(
+            "  -> POSTERIOR COLLAPSE: decoded weights nearly identical across"
+            " samples — the embedding discards epistemic variance."
+        )
     elif corr < 0.5:
-        print("  -> LOW CORRELATION: decoded std is present but uncorrelated"
-              " with original std.")
+        print(
+            "  -> LOW CORRELATION: decoded std is present but uncorrelated"
+            " with original std."
+        )
     print("────────────────────────────────────────────────────────────\n")
 
     # Distribution comparison histogram
     fig, ax = plt.subplots(figsize=(6, 4))
     bins = np.linspace(0, max(std_orig.max(), std_dec.max()), 60)
-    ax.hist(std_orig, bins=bins, alpha=0.6, color="b", label="original", density=True)
-    ax.hist(std_dec,  bins=bins, alpha=0.6, color="r", label="decoded",  density=True)
+    ax.hist(
+        std_orig,
+        bins=bins,
+        alpha=0.6,
+        color="b",
+        label="original",
+        density=True,
+    )
+    ax.hist(
+        std_dec, bins=bins, alpha=0.6, color="r", label="decoded", density=True
+    )
     ax.set_xlabel(r"$\sigma_{\rm epi}[\widetilde{\chi}]$")
     ax.set_ylabel("density")
     ax.set_title(
@@ -239,7 +264,11 @@ def plot_parity_mean(mean_orig, mean_dec, figure_dir, mse_lines):
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.axline((0, 0), slope=1, color="k", lw=1.5, ls="--")
     hb = ax.hexbin(
-        mean_orig, mean_dec, bins="log", cmap="binary", mincnt=1,
+        mean_orig,
+        mean_dec,
+        bins="log",
+        cmap="binary",
+        mincnt=1,
         extent=[vmin, vmax, vmin, vmax],
     )
     fig.colorbar(hb, ax=ax, label=r"$\log_{10}(N)$")
@@ -265,7 +294,11 @@ def plot_parity_std(std_orig, std_dec, figure_dir, mse_lines):
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.axline((0, 0), slope=1, color="k", lw=1.5, ls="--")
     hb = ax.hexbin(
-        std_orig, std_dec, bins="log", cmap="binary", mincnt=1,
+        std_orig,
+        std_dec,
+        bins="log",
+        cmap="binary",
+        mincnt=1,
         extent=[vmin, vmax, vmin, vmax],
     )
     fig.colorbar(hb, ax=ax, label=r"$\log_{10}(N)$")
@@ -282,9 +315,7 @@ def plot_parity_std(std_orig, std_dec, figure_dir, mse_lines):
     print(f"  Saved {fname}")
 
 
-def plot_conditional_averages(
-    x_physical, preds_orig, preds_dec, figure_dir
-):
+def plot_conditional_averages(x_physical, preds_orig, preds_dec, figure_dir):
     mean_orig = preds_orig.mean(axis=0)  # (M,)
     std_orig = preds_orig.std(axis=0)
     mean_dec = preds_dec.mean(axis=0)
@@ -293,34 +324,38 @@ def plot_conditional_averages(
     for feat_name, col in FEATURES:
         cond_var = x_physical[:, col]
         xb, ca_mean_orig = conditional_average(cond_var, mean_orig, NBIN)
-        _, ca_std_orig  = conditional_average(cond_var, std_orig,  NBIN)
-        _, ca_mean_dec  = conditional_average(cond_var, mean_dec,  NBIN)
-        _, ca_std_dec   = conditional_average(cond_var, std_dec,   NBIN)
+        _, ca_std_orig = conditional_average(cond_var, std_orig, NBIN)
+        _, ca_mean_dec = conditional_average(cond_var, mean_dec, NBIN)
+        _, ca_std_dec = conditional_average(cond_var, std_dec, NBIN)
 
         # conditional mean — original vs decoded
         fig, ax = plt.subplots(figsize=(6, 4))
-        ax.plot(xb, ca_mean_orig, "b-",  lw=2.0, label="original")
-        ax.plot(xb, ca_mean_dec,  "b--", lw=1.5, label="decoded")
+        ax.plot(xb, ca_mean_orig, "b-", lw=2.0, label="original")
+        ax.plot(xb, ca_mean_dec, "b--", lw=1.5, label="decoded")
         ax.set_xlabel(feat_name)
         ax.set_ylabel(r"$\langle\widetilde{\chi}_{\rm SFS}\rangle$")
         ax.set_title(f"Conditional mean | {feat_name}")
         ax.legend(fontsize=8)
         fig.tight_layout()
-        fname = os.path.join(figure_dir, f"condave_mean_{feat_name.lower()}.pdf")
+        fname = os.path.join(
+            figure_dir, f"condave_mean_{feat_name.lower()}.pdf"
+        )
         fig.savefig(fname)
         plt.close(fig)
         print(f"  Saved {fname}")
 
         # conditional epistemic std — original vs decoded
         fig, ax = plt.subplots(figsize=(6, 4))
-        ax.plot(xb, ca_std_orig, "r-",  lw=2.0, label="original")
-        ax.plot(xb, ca_std_dec,  "r--", lw=1.5, label="decoded")
+        ax.plot(xb, ca_std_orig, "r-", lw=2.0, label="original")
+        ax.plot(xb, ca_std_dec, "r--", lw=1.5, label="decoded")
         ax.set_xlabel(feat_name)
         ax.set_ylabel(r"$\sigma_{\rm epi}[\widetilde{\chi}_{\rm SFS}]$")
         ax.set_title(f"Conditional epistemic std | {feat_name}")
         ax.legend(fontsize=8)
         fig.tight_layout()
-        fname = os.path.join(figure_dir, f"condave_std_{feat_name.lower()}.pdf")
+        fname = os.path.join(
+            figure_dir, f"condave_std_{feat_name.lower()}.pdf"
+        )
         fig.savefig(fname)
         plt.close(fig)
         print(f"  Saved {fname}")
@@ -336,6 +371,7 @@ def _bar_plot(ax, values, bias_mask, ylabel, title):
     ax.set_xlim(0, len(values))
     # legend proxy
     from matplotlib.patches import Patch
+
     ax.legend(
         handles=[
             Patch(color="tab:red", label="kernel"),
@@ -353,44 +389,66 @@ def plot_weight_bars(
     _bar_plot(ax, mu_orig, bias_mask, r"$\mu$", "Original posterior mean")
     fig.tight_layout()
     fname = os.path.join(figure_dir, "weights_orig_mean.pdf")
-    fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+    fig.savefig(fname)
+    plt.close(fig)
+    print(f"  Saved {fname}")
 
     # 2. Decoded weight means
     fig, ax = plt.subplots(figsize=(10, 3))
     _bar_plot(ax, mu_dec, bias_mask, r"$\mu$", "Decoded weight mean")
     fig.tight_layout()
     fname = os.path.join(figure_dir, "weights_dec_mean.pdf")
-    fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+    fig.savefig(fname)
+    plt.close(fig)
+    print(f"  Saved {fname}")
 
     # 3. KL divergence per weight: KL(original || decoded)
     kl = _kl_gaussian(mu_orig, sigma_orig, mu_dec, sigma_dec)
     fig, ax = plt.subplots(figsize=(10, 3))
-    _bar_plot(ax, kl, bias_mask,
-              r"KL$(p_{\rm orig} \| p_{\rm dec})$",
-              "KL divergence per weight")
+    _bar_plot(
+        ax,
+        kl,
+        bias_mask,
+        r"KL$(p_{\rm orig} \| p_{\rm dec})$",
+        "KL divergence per weight",
+    )
     fig.tight_layout()
     fname = os.path.join(figure_dir, "weights_kl.pdf")
-    fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+    fig.savefig(fname)
+    plt.close(fig)
+    print(f"  Saved {fname}")
 
     # 4. NSR (std/|mean|) for decoded weights
     nsr_dec = sigma_dec / (np.abs(mu_dec) + 1e-8)
     fig, ax = plt.subplots(figsize=(10, 3))
-    _bar_plot(ax, nsr_dec, bias_mask,
-              r"$\sigma / |\mu|$",
-              "Noise-to-signal ratio — decoded weights")
+    _bar_plot(
+        ax,
+        nsr_dec,
+        bias_mask,
+        r"$\sigma / |\mu|$",
+        "Noise-to-signal ratio — decoded weights",
+    )
     fig.tight_layout()
     fname = os.path.join(figure_dir, "weights_nsr_dec.pdf")
-    fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+    fig.savefig(fname)
+    plt.close(fig)
+    print(f"  Saved {fname}")
 
     # 5. NSR (std/|mean|) for original weights
     nsr_orig = sigma_orig / (np.abs(mu_orig) + 1e-8)
     fig, ax = plt.subplots(figsize=(10, 3))
-    _bar_plot(ax, nsr_orig, bias_mask,
-              r"$\sigma / |\mu|$",
-              "Noise-to-signal ratio — original weights")
+    _bar_plot(
+        ax,
+        nsr_orig,
+        bias_mask,
+        r"$\sigma / |\mu|$",
+        "Noise-to-signal ratio — original weights",
+    )
     fig.tight_layout()
     fname = os.path.join(figure_dir, "weights_nsr_orig.pdf")
-    fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+    fig.savefig(fname)
+    plt.close(fig)
+    print(f"  Saved {fname}")
 
 
 # ── main ──────────────────────────────────────────────────────────────────────
@@ -421,7 +479,7 @@ def main():
     # ── load data ─────────────────────────────────────────────────────────────
     print("Loading data ...")
     ds = np.load(DATA_PATH)
-    x_scaled = ds["Xtest"][::SUBSAMPLE].astype(np.float32)    # (M, 10)
+    x_scaled = ds["Xtest"][::SUBSAMPLE].astype(np.float32)  # (M, 10)
     y_scaled = ds["Ytest"][::SUBSAMPLE, 0].astype(np.float32)  # (M,)
     M = x_scaled.shape[0]
     print(f"  {M} test points after subsampling.")
@@ -444,7 +502,7 @@ def main():
 
     # ── encode -> decode -> BNN forward ─────────────────────────────────────────
     print("Encoding + decoding weights ...")
-    w_decoded_np = _decode_weights(enc_model, w_samples)          # (N, 1501)
+    w_decoded_np = _decode_weights(enc_model, w_samples)  # (N, 1501)
     w_decoded_t = torch.from_numpy(w_decoded_np.astype(np.float32))
 
     print("BNN forward — decoded weights ...")
@@ -477,14 +535,16 @@ def main():
     bias_mask = _make_bias_mask()
 
     # Original distribution: directly from BNN posterior arrays
-    mu_orig = bnn.posterior_mu.numpy()         # (1501,)
-    sigma_orig = bnn.posterior_sigma.numpy()   # (1501,)
+    mu_orig = bnn.posterior_mu.numpy()  # (1501,)
+    sigma_orig = bnn.posterior_sigma.numpy()  # (1501,)
 
     # Decoded distribution: empirical mean/std over N decoded samples
-    mu_dec = w_decoded_np.mean(axis=0)         # (1501,)
-    sigma_dec = w_decoded_np.std(axis=0)       # (1501,)
+    mu_dec = w_decoded_np.mean(axis=0)  # (1501,)
+    sigma_dec = w_decoded_np.std(axis=0)  # (1501,)
 
-    plot_weight_bars(mu_orig, sigma_orig, mu_dec, sigma_dec, bias_mask, figure_dir)
+    plot_weight_bars(
+        mu_orig, sigma_orig, mu_dec, sigma_dec, bias_mask, figure_dir
+    )
 
     print("Done.")
 

@@ -56,7 +56,7 @@ def main() -> None:
 
     print("Loading BNN posterior ...")
     bnn = BNN_CHI.from_file(POSTERIOR_PATH)
-    mu = bnn.posterior_mu.numpy()      # (1501,)
+    mu = bnn.posterior_mu.numpy()  # (1501,)
     sigma = bnn.posterior_sigma.numpy()  # (1501,)
 
     nsr = sigma / (np.abs(mu) + 1e-8)  # (1501,)

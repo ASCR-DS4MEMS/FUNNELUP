@@ -68,9 +68,9 @@ def load_nsr_embedding(log_folder):
     path = os.path.join(log_folder, "nsr_embedding.npz")
     data = np.load(path)
     i_max = int(data["i_max"])
-    mu    = data["mu"].astype(np.float32)
+    mu = data["mu"].astype(np.float32)
     sigma = data["sigma"].astype(np.float32)
-    nsr   = data["nsr"].astype(np.float32)
+    nsr = data["nsr"].astype(np.float32)
     print(f"  Max-NSR index: {i_max}  (NSR={nsr[i_max]:.4f})")
     return i_max, mu, sigma, nsr
 
@@ -80,7 +80,7 @@ def load_nsr_embedding(log_folder):
 
 def _make_nsr_weight_samples(mu, sigma, i_max, n_samples):
     """N weight vectors where only weight[i_max] is sampled; all others = mu."""
-    w = np.tile(mu, (n_samples, 1))                          # (N, 1501)
+    w = np.tile(mu, (n_samples, 1))  # (N, 1501)
     w[:, i_max] = mu[i_max] + np.random.randn(n_samples) * sigma[i_max]
     return w.astype(np.float32)
 
@@ -93,10 +93,12 @@ def _preds_physical(bnn, x_scaled, w_samples):
     x_t = torch.from_numpy(x_scaled)
     with torch.no_grad():
         preds_sc = bnn.forward(w_samples, x_t).numpy()  # (N, M)
-    return np.stack([
-        inv_scale_output_lrm(preds_sc[i], x_scaled)
-        for i in range(preds_sc.shape[0])
-    ])  # (N, M)
+    return np.stack(
+        [
+            inv_scale_output_lrm(preds_sc[i], x_scaled)
+            for i in range(preds_sc.shape[0])
+        ]
+    )  # (N, M)
 
 
 # ── weight-space helpers ───────────────────────────────────────────────────────
@@ -139,19 +141,38 @@ def diagnose_std(std_orig, std_nsr, figure_dir):
     corr = np.corrcoef(std_orig, std_nsr)[0, 1]
     collapse_ratio = std_nsr.mean() / (std_orig.mean() + 1e-12)
 
-    print("\n-- std diagnostic --------------------------------------------------")
-    print(f"  std_orig  mean={std_orig.mean():.4g}  median={np.median(std_orig):.4g}"
-          f"  min={std_orig.min():.4g}  max={std_orig.max():.4g}")
-    print(f"  std_nsr   mean={std_nsr.mean():.4g}  median={np.median(std_nsr):.4g}"
-          f"  min={std_nsr.min():.4g}  max={std_nsr.max():.4g}")
-    print(f"  collapse ratio  mean(std_nsr)/mean(std_orig) = {collapse_ratio:.4f}")
+    print(
+        "\n-- std diagnostic --------------------------------------------------"
+    )
+    print(
+        f"  std_orig  mean={std_orig.mean():.4g}  median={np.median(std_orig):.4g}"
+        f"  min={std_orig.min():.4g}  max={std_orig.max():.4g}"
+    )
+    print(
+        f"  std_nsr   mean={std_nsr.mean():.4g}  median={np.median(std_nsr):.4g}"
+        f"  min={std_nsr.min():.4g}  max={std_nsr.max():.4g}"
+    )
+    print(
+        f"  collapse ratio  mean(std_nsr)/mean(std_orig) = {collapse_ratio:.4f}"
+    )
     print(f"  Pearson r(std_orig, std_nsr)                 = {corr:.4f}")
-    print("--------------------------------------------------------------------\n")
+    print(
+        "--------------------------------------------------------------------\n"
+    )
 
     fig, ax = plt.subplots(figsize=(6, 4))
     bins = np.linspace(0, max(std_orig.max(), std_nsr.max()), 60)
-    ax.hist(std_orig, bins=bins, alpha=0.6, color="b", label="original", density=True)
-    ax.hist(std_nsr,  bins=bins, alpha=0.6, color="r", label="NSR",      density=True)
+    ax.hist(
+        std_orig,
+        bins=bins,
+        alpha=0.6,
+        color="b",
+        label="original",
+        density=True,
+    )
+    ax.hist(
+        std_nsr, bins=bins, alpha=0.6, color="r", label="NSR", density=True
+    )
     ax.set_xlabel(r"$\sigma_{\rm epi}[\widetilde{\chi}]$")
     ax.set_ylabel("density")
     ax.set_title(
@@ -161,7 +182,9 @@ def diagnose_std(std_orig, std_nsr, figure_dir):
     ax.legend(fontsize=8)
     fig.tight_layout()
     fname = os.path.join(figure_dir, "std_distribution.pdf")
-    fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+    fig.savefig(fname)
+    plt.close(fig)
+    print(f"  Saved {fname}")
 
 
 # ── plotting ───────────────────────────────────────────────────────────────────
@@ -179,17 +202,26 @@ def plot_parity_mean(mean_orig, mean_nsr, figure_dir, mse_lines):
 
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.axline((0, 0), slope=1, color="k", lw=1.5, ls="--")
-    hb = ax.hexbin(mean_orig, mean_nsr, bins="log", cmap="binary", mincnt=1,
-                   extent=[vmin, vmax, vmin, vmax])
+    hb = ax.hexbin(
+        mean_orig,
+        mean_nsr,
+        bins="log",
+        cmap="binary",
+        mincnt=1,
+        extent=[vmin, vmax, vmin, vmax],
+    )
     fig.colorbar(hb, ax=ax, label=r"$\log_{10}(N)$")
-    ax.set_xlim(vmin, vmax); ax.set_ylim(vmin, vmax)
+    ax.set_xlim(vmin, vmax)
+    ax.set_ylim(vmin, vmax)
     ax.set_xlabel(r"$\langle\widetilde{\chi}\rangle$ original weights")
     ax.set_ylabel(r"$\langle\widetilde{\chi}\rangle$ NSR weight")
     ax.set_title(f"Mean parity  rel-MSE = {rel_mse:.2f}%")
     ax.set_aspect("equal")
     fig.tight_layout()
     fname = os.path.join(figure_dir, "parity_mean.pdf")
-    fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+    fig.savefig(fname)
+    plt.close(fig)
+    print(f"  Saved {fname}")
 
 
 def plot_parity_std(std_orig, std_nsr, figure_dir, mse_lines):
@@ -200,105 +232,155 @@ def plot_parity_std(std_orig, std_nsr, figure_dir, mse_lines):
 
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.axline((0, 0), slope=1, color="k", lw=1.5, ls="--")
-    hb = ax.hexbin(std_orig, std_nsr, bins="log", cmap="binary", mincnt=1,
-                   extent=[vmin, vmax, vmin, vmax])
+    hb = ax.hexbin(
+        std_orig,
+        std_nsr,
+        bins="log",
+        cmap="binary",
+        mincnt=1,
+        extent=[vmin, vmax, vmin, vmax],
+    )
     fig.colorbar(hb, ax=ax, label=r"$\log_{10}(N)$")
-    ax.set_xlim(vmin, vmax); ax.set_ylim(vmin, vmax)
+    ax.set_xlim(vmin, vmax)
+    ax.set_ylim(vmin, vmax)
     ax.set_xlabel(r"$\sigma_{\rm epi}[\widetilde{\chi}]$ original weights")
     ax.set_ylabel(r"$\sigma_{\rm epi}[\widetilde{\chi}]$ NSR weight")
     ax.set_title(f"Epistemic std parity  rel-MSE = {rel_mse:.2f}%")
     ax.set_aspect("equal")
     fig.tight_layout()
     fname = os.path.join(figure_dir, "parity_std.pdf")
-    fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+    fig.savefig(fname)
+    plt.close(fig)
+    print(f"  Saved {fname}")
 
 
 def plot_conditional_averages(x_physical, preds_orig, preds_nsr, figure_dir):
     mean_orig = preds_orig.mean(axis=0)
-    std_orig  = preds_orig.std(axis=0)
-    mean_nsr  = preds_nsr.mean(axis=0)
-    std_nsr   = preds_nsr.std(axis=0)
+    std_orig = preds_orig.std(axis=0)
+    mean_nsr = preds_nsr.mean(axis=0)
+    std_nsr = preds_nsr.std(axis=0)
 
     for feat_name, col in FEATURES:
         cond_var = x_physical[:, col]
         xb, ca_mean_orig = conditional_average(cond_var, mean_orig, NBIN)
-        _, ca_std_orig   = conditional_average(cond_var, std_orig,  NBIN)
-        _, ca_mean_nsr   = conditional_average(cond_var, mean_nsr,  NBIN)
-        _, ca_std_nsr    = conditional_average(cond_var, std_nsr,   NBIN)
+        _, ca_std_orig = conditional_average(cond_var, std_orig, NBIN)
+        _, ca_mean_nsr = conditional_average(cond_var, mean_nsr, NBIN)
+        _, ca_std_nsr = conditional_average(cond_var, std_nsr, NBIN)
 
         fig, ax = plt.subplots(figsize=(6, 4))
-        ax.plot(xb, ca_mean_orig, "b-",  lw=2.0, label="original")
-        ax.plot(xb, ca_mean_nsr,  "b--", lw=1.5, label="NSR")
+        ax.plot(xb, ca_mean_orig, "b-", lw=2.0, label="original")
+        ax.plot(xb, ca_mean_nsr, "b--", lw=1.5, label="NSR")
         ax.set_xlabel(feat_name)
         ax.set_ylabel(r"$\langle\widetilde{\chi}_{\rm SFS}\rangle$")
         ax.set_title(f"Conditional mean | {feat_name}")
         ax.legend(fontsize=8)
         fig.tight_layout()
-        fname = os.path.join(figure_dir, f"condave_mean_{feat_name.lower()}.pdf")
-        fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+        fname = os.path.join(
+            figure_dir, f"condave_mean_{feat_name.lower()}.pdf"
+        )
+        fig.savefig(fname)
+        plt.close(fig)
+        print(f"  Saved {fname}")
 
         fig, ax = plt.subplots(figsize=(6, 4))
-        ax.plot(xb, ca_std_orig, "r-",  lw=2.0, label="original")
-        ax.plot(xb, ca_std_nsr,  "r--", lw=1.5, label="NSR")
+        ax.plot(xb, ca_std_orig, "r-", lw=2.0, label="original")
+        ax.plot(xb, ca_std_nsr, "r--", lw=1.5, label="NSR")
         ax.set_xlabel(feat_name)
         ax.set_ylabel(r"$\sigma_{\rm epi}[\widetilde{\chi}_{\rm SFS}]$")
         ax.set_title(f"Conditional epistemic std | {feat_name}")
         ax.legend(fontsize=8)
         fig.tight_layout()
-        fname = os.path.join(figure_dir, f"condave_std_{feat_name.lower()}.pdf")
-        fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+        fname = os.path.join(
+            figure_dir, f"condave_std_{feat_name.lower()}.pdf"
+        )
+        fig.savefig(fname)
+        plt.close(fig)
+        print(f"  Saved {fname}")
 
 
 def _bar_plot(ax, values, bias_mask, ylabel, title):
     from matplotlib.patches import Patch
+
     colors = _bar_colors(bias_mask)
-    ax.bar(np.arange(len(values)), values, color=colors, width=1.0, linewidth=0)
+    ax.bar(
+        np.arange(len(values)), values, color=colors, width=1.0, linewidth=0
+    )
     ax.set_xlabel("Weight index")
     ax.set_ylabel(ylabel)
     ax.set_title(title)
     ax.set_xlim(0, len(values))
-    ax.legend(handles=[
-        Patch(color="tab:red",  label="kernel"),
-        Patch(color="tab:blue", label="bias"),
-    ], fontsize=7)
+    ax.legend(
+        handles=[
+            Patch(color="tab:red", label="kernel"),
+            Patch(color="tab:blue", label="bias"),
+        ],
+        fontsize=7,
+    )
 
 
-def plot_weight_bars(mu_orig, sigma_orig, mu_nsr, sigma_nsr, bias_mask, figure_dir):
+def plot_weight_bars(
+    mu_orig, sigma_orig, mu_nsr, sigma_nsr, bias_mask, figure_dir
+):
     fig, ax = plt.subplots(figsize=(10, 3))
     _bar_plot(ax, mu_orig, bias_mask, r"$\mu$", "Original posterior mean")
     fig.tight_layout()
     fname = os.path.join(figure_dir, "weights_orig_mean.pdf")
-    fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+    fig.savefig(fname)
+    plt.close(fig)
+    print(f"  Saved {fname}")
 
     fig, ax = plt.subplots(figsize=(10, 3))
     _bar_plot(ax, mu_nsr, bias_mask, r"$\mu$", "NSR weight mean")
     fig.tight_layout()
     fname = os.path.join(figure_dir, "weights_nsr_mean.pdf")
-    fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+    fig.savefig(fname)
+    plt.close(fig)
+    print(f"  Saved {fname}")
 
     kl = _kl_gaussian(mu_orig, sigma_orig, mu_nsr, sigma_nsr)
     fig, ax = plt.subplots(figsize=(10, 3))
-    _bar_plot(ax, kl, bias_mask, r"KL$(p_{\rm orig} \| p_{\rm nsr})$",
-              "KL divergence per weight")
+    _bar_plot(
+        ax,
+        kl,
+        bias_mask,
+        r"KL$(p_{\rm orig} \| p_{\rm nsr})$",
+        "KL divergence per weight",
+    )
     fig.tight_layout()
     fname = os.path.join(figure_dir, "weights_kl.pdf")
-    fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+    fig.savefig(fname)
+    plt.close(fig)
+    print(f"  Saved {fname}")
 
     nsr_nsr = sigma_nsr / (np.abs(mu_nsr) + 1e-8)
     fig, ax = plt.subplots(figsize=(10, 3))
-    _bar_plot(ax, nsr_nsr, bias_mask, r"$\sigma / |\mu|$",
-              "Noise-to-signal ratio -- NSR weights")
+    _bar_plot(
+        ax,
+        nsr_nsr,
+        bias_mask,
+        r"$\sigma / |\mu|$",
+        "Noise-to-signal ratio -- NSR weights",
+    )
     fig.tight_layout()
     fname = os.path.join(figure_dir, "weights_nsr_nsr.pdf")
-    fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+    fig.savefig(fname)
+    plt.close(fig)
+    print(f"  Saved {fname}")
 
     nsr_orig = sigma_orig / (np.abs(mu_orig) + 1e-8)
     fig, ax = plt.subplots(figsize=(10, 3))
-    _bar_plot(ax, nsr_orig, bias_mask, r"$\sigma / |\mu|$",
-              "Noise-to-signal ratio -- original weights")
+    _bar_plot(
+        ax,
+        nsr_orig,
+        bias_mask,
+        r"$\sigma / |\mu|$",
+        "Noise-to-signal ratio -- original weights",
+    )
     fig.tight_layout()
     fname = os.path.join(figure_dir, "weights_nsr_orig.pdf")
-    fig.savefig(fname); plt.close(fig); print(f"  Saved {fname}")
+    fig.savefig(fname)
+    plt.close(fig)
+    print(f"  Saved {fname}")
 
 
 # ── main ──────────────────────────────────────────────────────────────────────
@@ -346,15 +428,15 @@ def main():
     # ── NSR predictions (only max-NSR weight sampled) ─────────────────────────
     print(f"Building NSR weight samples (only weight {i_max} varies) ...")
     w_nsr_np = _make_nsr_weight_samples(mu, sigma, i_max, N_WEIGHT_SAMPLES)
-    w_nsr_t  = torch.from_numpy(w_nsr_np)
+    w_nsr_t = torch.from_numpy(w_nsr_np)
 
     print("BNN forward -- NSR weights ...")
     preds_nsr = _preds_physical(bnn, x_scaled, w_nsr_t)  # (N, M)
 
     mean_orig = preds_orig.mean(axis=0)
-    std_orig  = preds_orig.std(axis=0)
-    mean_nsr  = preds_nsr.mean(axis=0)
-    std_nsr   = preds_nsr.std(axis=0)
+    std_orig = preds_orig.std(axis=0)
+    mean_nsr = preds_nsr.mean(axis=0)
+    std_nsr = preds_nsr.std(axis=0)
 
     # ── diagnostics ───────────────────────────────────────────────────────────
     diagnose_std(std_orig, std_nsr, figure_dir)

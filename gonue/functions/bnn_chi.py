@@ -59,7 +59,8 @@ _MAX_DISS_RATE = np.float32(4.955625499920389)
 _LRM_CLIP = np.float32(1.5 * _MAX_DISS_RATE)
 
 
-# Scaling 
+# Scaling
+
 
 def scale_input(x: np.ndarray) -> np.ndarray:
     """Apply RobustScaler to physical input features.
@@ -150,7 +151,6 @@ def inv_scale_output_lrm(
     return (y_bnn / _OTPT_SCALE + lrm) / output_factor
 
 
-
 def inv_scale_output_lrm_torch(
     y_bnn: torch.Tensor,
     x_scaled: torch.Tensor,
@@ -169,14 +169,14 @@ def inv_scale_output_lrm_torch(
     Physical chi_SFS values, shape (N, M), same device as y_bnn.
     """
     device = y_bnn.device
-    inpt_scale = torch.from_numpy(_INPT_SCALE).to(device)   # (10,)
+    inpt_scale = torch.from_numpy(_INPT_SCALE).to(device)  # (10,)
     inpt_center = torch.from_numpy(_INPT_CENTER).to(device)  # (10,)
 
     x_physical = x_scaled * inpt_scale + inpt_center  # (M, 10)
     alpha = x_physical[:, 3]
-    beta  = x_physical[:, 4]
+    beta = x_physical[:, 4]
     gamma = x_physical[:, 5]
-    cvar  = x_physical[:, 1]
+    cvar = x_physical[:, 1]
     lrm = (
         0.32
         * torch.sqrt(alpha**2 + beta**2 + gamma**2)
@@ -195,17 +195,26 @@ class BNN_CHI_Physical(nn.Module):
         self.bnn = bnn
 
     def forward(
-        self, functional_parameters: torch.Tensor, input_parameters: torch.Tensor
+        self,
+        functional_parameters: torch.Tensor,
+        input_parameters: torch.Tensor,
     ) -> torch.Tensor:
         return inv_scale_output_lrm_torch(
-            self.bnn.forward(functional_parameters, input_parameters), input_parameters
+            self.bnn.forward(functional_parameters, input_parameters),
+            input_parameters,
         )
 
     def simple_forward(
-        self, functional_parameters: torch.Tensor, input_parameters: torch.Tensor
+        self,
+        functional_parameters: torch.Tensor,
+        input_parameters: torch.Tensor,
     ) -> torch.Tensor:
-        scaled = self.bnn.simple_forward(functional_parameters, input_parameters)
-        return inv_scale_output_lrm_torch(scaled.unsqueeze(0), input_parameters).squeeze(0)
+        scaled = self.bnn.simple_forward(
+            functional_parameters, input_parameters
+        )
+        return inv_scale_output_lrm_torch(
+            scaled.unsqueeze(0), input_parameters
+        ).squeeze(0)
 
 
 def _n_weights(D_X: int, D_H: int, N_H: int, D_Y: int) -> int:
@@ -274,7 +283,7 @@ class BNN_CHI(nn.Module):
             f" n_weights={expected}"
         )
 
-    # Constructor from file 
+    # Constructor from file
     @classmethod
     def from_file(
         cls,
@@ -324,11 +333,12 @@ class BNN_CHI(nn.Module):
         """
         device = self.posterior_mu.device
         dtype = self.posterior_mu.dtype
-        eps = torch.randn(n_samples, len(self.posterior_mu), device=device, dtype=dtype)
+        eps = torch.randn(
+            n_samples, len(self.posterior_mu), device=device, dtype=dtype
+        )
         return self.posterior_mu + eps * self.posterior_sigma
 
-
-    # -- utils 
+    # -- utils
 
     def _unpack_weights(
         self, w: torch.Tensor
@@ -358,7 +368,7 @@ class BNN_CHI(nn.Module):
             W = w[:, pos : pos + in_dim * out_dim].reshape(N, in_dim, out_dim)
             # advance pointer
             pos += in_dim * out_dim
-            # select the biases 
+            # select the biases
             b = w[:, pos : pos + out_dim].reshape(N, 1, out_dim)
             # advance pointer
             pos += out_dim

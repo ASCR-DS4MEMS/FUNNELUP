@@ -128,19 +128,19 @@ def _extract_from_unsplit(
     out_mean = out_post.mean().numpy().flatten()
     out_std = out_post.stddev().numpy().flatten()
 
-    out_mean_mu = out_mean[::2]     # (D_H+1,) = (21,)
+    out_mean_mu = out_mean[::2]  # (D_H+1,) = (21,)
     out_mean_sigma = out_mean[1::2]
     out_std_mu = out_std[::2]
     out_std_sigma = out_std[1::2]
 
     w_mean_mu = np.concatenate(hidden_means + [out_mean_mu]).astype(np.float32)
     w_std_mu = np.concatenate(hidden_stds + [out_std_mu]).astype(np.float32)
-    w_mean_sigma = np.concatenate(
-        hidden_means + [out_mean_sigma]
-    ).astype(np.float32)
-    w_std_sigma = np.concatenate(
-        hidden_stds + [out_std_sigma]
-    ).astype(np.float32)
+    w_mean_sigma = np.concatenate(hidden_means + [out_mean_sigma]).astype(
+        np.float32
+    )
+    w_std_sigma = np.concatenate(hidden_stds + [out_std_sigma]).astype(
+        np.float32
+    )
 
     return w_mean_mu, w_std_mu, w_mean_sigma, w_std_sigma
 
@@ -186,6 +186,7 @@ def main() -> None:
         w_std_sigma=w_std_sigma,
     )
     print(f"Saved -> {out_path}")
+
 
 if __name__ == "__main__":
     main()

@@ -151,5 +151,3 @@ def test_from_file_round_trip():
         model = BNN_CHI.from_file(path, D_X=D_X, D_H=D_H, N_H=N_H, D_Y=D_Y)
         np.testing.assert_allclose(model.posterior_mu.numpy(), mu_np)
         np.testing.assert_allclose(model.posterior_sigma.numpy(), sigma_np)
-
-    
