@@ -2,19 +2,10 @@
 BNN_CHI: epistemic-only BNN forward pass for chi_SFS prediction.
 
 The BNN uses a mean-field Gaussian (independent) variational posterior.
-Weight samples are flat vectors whose layout mirrors the TF/TFP
-``batch_differentiable_mlp`` in the original AEGO code:
-
-    [W0 (D_X*D_H), b0 (D_H),
-     W1 (D_H*D_H), b1 (D_H), ...,   ← N_H-1 hidden layers
-     Wout (D_H*D_Y), bout (D_Y)]
 
 All tensors are in *scaled* space (RobustScaler input, BNN output space).
 Use the helper functions ``inv_scale_input`` and ``inv_scale_output_lrm``
 to convert to physical space for post-processing.
-
-Scaling constants are derived from the bestLRM10D model fit on the
-Scaled_March16_KmeansOutput_AllCase_lrmScale_10D dataset.
 """
 
 import numpy as np
@@ -197,41 +188,23 @@ def inv_scale_output_lrm_torch(
 
 
 class BNN_CHI_Physical(nn.Module):
-    """Wraps BNN_CHI to return physical-space chi_SFS for use as a training RHS.
+    """Wraps BNN_CHI to return physical-space chi_SFS for use as a training RHS."""
 
-    Parameters
-    ----------
-    bnn:
-        A loaded BNN_CHI instance.
-    shift:
-        If True, treats functional_parameters as centred deviations ``w - mu``
-        and adds ``posterior_mu`` back before the BNN forward pass.  Set this
-        when the encoder operates on ``diff = w - mu`` (diff-mean variant).
-    """
-
-    def __init__(self, bnn: "BNN_CHI", shift: bool = False) -> None:
+    def __init__(self, bnn: "BNN_CHI") -> None:
         super().__init__()
         self.bnn = bnn
-        self.shift = shift
-
-    def _full_weights(self, functional_parameters: torch.Tensor) -> torch.Tensor:
-        if self.shift:
-            return functional_parameters + self.bnn.posterior_mu.to(
-                functional_parameters.device
-            )
-        return functional_parameters
 
     def forward(
         self, functional_parameters: torch.Tensor, input_parameters: torch.Tensor
     ) -> torch.Tensor:
-        w = self._full_weights(functional_parameters)
-        return inv_scale_output_lrm_torch(self.bnn.forward(w, input_parameters), input_parameters)
+        return inv_scale_output_lrm_torch(
+            self.bnn.forward(functional_parameters, input_parameters), input_parameters
+        )
 
     def simple_forward(
         self, functional_parameters: torch.Tensor, input_parameters: torch.Tensor
     ) -> torch.Tensor:
-        w = self._full_weights(functional_parameters)
-        scaled = self.bnn.simple_forward(w, input_parameters)
+        scaled = self.bnn.simple_forward(functional_parameters, input_parameters)
         return inv_scale_output_lrm_torch(scaled.unsqueeze(0), input_parameters).squeeze(0)
 
 
@@ -242,7 +215,7 @@ def _n_weights(D_X: int, D_H: int, N_H: int, D_Y: int) -> int:
 
 class BNN_CHI(nn.Module):
     """Epistemic BNN forward pass for chi_SFS (scaled space).
-    Conversion to physical space happens differently
+    Conversion to physical space happens separately
 
     * ``forward(functional_parameters, input_parameters)``  -> (N, M) tensor
       N weight samples × M input points.
