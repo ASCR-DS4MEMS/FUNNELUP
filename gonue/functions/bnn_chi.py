@@ -160,6 +160,81 @@ def inv_scale_output_lrm(
 
 
 
+def inv_scale_output_lrm_torch(
+    y_bnn: torch.Tensor,
+    x_scaled: torch.Tensor,
+) -> torch.Tensor:
+    """Torch version of inv_scale_output_lrm (output_factor=1) for use inside training.
+
+    Parameters
+    ----------
+    y_bnn:
+        BNN output in scaled space, shape (N, M).
+    x_scaled:
+        Scaled input features, shape (M, 10), on any device.
+
+    Returns
+    -------
+    Physical chi_SFS values, shape (N, M), same device as y_bnn.
+    """
+    device = y_bnn.device
+    inpt_scale = torch.from_numpy(_INPT_SCALE).to(device)   # (10,)
+    inpt_center = torch.from_numpy(_INPT_CENTER).to(device)  # (10,)
+
+    x_physical = x_scaled * inpt_scale + inpt_center  # (M, 10)
+    alpha = x_physical[:, 3]
+    beta  = x_physical[:, 4]
+    gamma = x_physical[:, 5]
+    cvar  = x_physical[:, 1]
+    lrm = (
+        0.32
+        * torch.sqrt(alpha**2 + beta**2 + gamma**2)
+        * torch.clamp(cvar, min=0.0)
+    )
+    lrm = torch.clamp(lrm, max=float(_LRM_CLIP))  # (M,)
+
+    return y_bnn / float(_OTPT_SCALE) + lrm  # (N, M) + (M,) broadcasts
+
+
+class BNN_CHI_Physical(nn.Module):
+    """Wraps BNN_CHI to return physical-space chi_SFS for use as a training RHS.
+
+    Parameters
+    ----------
+    bnn:
+        A loaded BNN_CHI instance.
+    shift:
+        If True, treats functional_parameters as centred deviations ``w - mu``
+        and adds ``posterior_mu`` back before the BNN forward pass.  Set this
+        when the encoder operates on ``diff = w - mu`` (diff-mean variant).
+    """
+
+    def __init__(self, bnn: "BNN_CHI", shift: bool = False) -> None:
+        super().__init__()
+        self.bnn = bnn
+        self.shift = shift
+
+    def _full_weights(self, functional_parameters: torch.Tensor) -> torch.Tensor:
+        if self.shift:
+            return functional_parameters + self.bnn.posterior_mu.to(
+                functional_parameters.device
+            )
+        return functional_parameters
+
+    def forward(
+        self, functional_parameters: torch.Tensor, input_parameters: torch.Tensor
+    ) -> torch.Tensor:
+        w = self._full_weights(functional_parameters)
+        return inv_scale_output_lrm_torch(self.bnn.forward(w, input_parameters), input_parameters)
+
+    def simple_forward(
+        self, functional_parameters: torch.Tensor, input_parameters: torch.Tensor
+    ) -> torch.Tensor:
+        w = self._full_weights(functional_parameters)
+        scaled = self.bnn.simple_forward(w, input_parameters)
+        return inv_scale_output_lrm_torch(scaled.unsqueeze(0), input_parameters).squeeze(0)
+
+
 def _n_weights(D_X: int, D_H: int, N_H: int, D_Y: int) -> int:
     """Total number of weights (kernel + bias) for a fully-connected MLP."""
     return (D_X + 1) * D_H + D_H * (D_H + 1) * (N_H - 1) + (D_H + 1) * D_Y
@@ -275,7 +350,8 @@ class BNN_CHI(nn.Module):
         Tensor of shape (n_samples, n_weights).
         """
         device = self.posterior_mu.device
-        eps = torch.randn(n_samples, len(self.posterior_mu), device=device)
+        dtype = self.posterior_mu.dtype
+        eps = torch.randn(n_samples, len(self.posterior_mu), device=device, dtype=dtype)
         return self.posterior_mu + eps * self.posterior_sigma
 
 
