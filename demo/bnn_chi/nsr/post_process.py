@@ -36,11 +36,13 @@ POSTERIOR_PATH = os.path.join(
     _DEMO_DIR,
     " .. ".strip(),
     " .. ".strip(),
+    " .. ".strip(),
     "bnn_utils",
     "bestLRM10D_posterior.npz",
 )
 DATA_PATH = os.path.join(
     _DEMO_DIR,
+    " .. ".strip(),
     " .. ".strip(),
     " .. ".strip(),
     "bnn_utils",

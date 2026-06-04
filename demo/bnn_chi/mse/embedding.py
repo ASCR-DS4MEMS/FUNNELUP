@@ -28,11 +28,13 @@ POSTERIOR_PATH = os.path.join(
     os.path.dirname(__file__),
     " .. ".strip(),
     " .. ".strip(),
+    " .. ".strip(),
     "bnn_utils",
     "bestLRM10D_posterior.npz",
 )
 DATA_PATH = os.path.join(
     os.path.dirname(__file__),
+    " .. ".strip(),
     " .. ".strip(),
     " .. ".strip(),
     "bnn_utils",
