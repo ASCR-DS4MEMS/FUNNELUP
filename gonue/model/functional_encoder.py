@@ -30,6 +30,7 @@ from gonue.utils.torch_utils import (
 
 
 def learning_rate_schedule(epoch, epoch_end, lr_beg, lr_end):
+    epoch_end = max(epoch_end, 1)
     epoch_delay = epoch_end // 10
     if epoch < epoch_delay:
         return lr_beg

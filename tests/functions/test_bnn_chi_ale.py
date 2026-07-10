@@ -1,5 +1,4 @@
-"""Tests for gonue/functions/bnn_chi_ale.py.
-"""
+"""Tests for gonue/functions/bnn_chi_ale.py."""
 
 import tempfile
 
@@ -8,8 +7,12 @@ import pytest
 import torch
 
 from gonue.functions.bnn_chi import _n_weights
-from gonue.functions.bnn_chi_ale import BNN_CHI_ALE, N_HIDDEN, N_OUTPUT, N_PARAMS
-
+from gonue.functions.bnn_chi_ale import (
+    BNN_CHI_ALE,
+    N_HIDDEN,
+    N_OUTPUT,
+    N_PARAMS,
+)
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -24,10 +27,16 @@ def _make_bnn_chi_ale(seed: int = 0) -> BNN_CHI_ALE:
     rng = np.random.default_rng(seed)
     # mu-head posterior
     mu_mu = rng.standard_normal(_N_WEIGHTS).astype(np.float32) * 0.1
-    std_mu = np.abs(rng.standard_normal(_N_WEIGHTS).astype(np.float32)) * 0.05 + 1e-3
+    std_mu = (
+        np.abs(rng.standard_normal(_N_WEIGHTS).astype(np.float32)) * 0.05
+        + 1e-3
+    )
     # sigma-head posterior
     mu_sig = rng.standard_normal(_N_WEIGHTS).astype(np.float32) * 0.1
-    std_sig = np.abs(rng.standard_normal(_N_WEIGHTS).astype(np.float32)) * 0.05 + 1e-3
+    std_sig = (
+        np.abs(rng.standard_normal(_N_WEIGHTS).astype(np.float32)) * 0.05
+        + 1e-3
+    )
 
     with tempfile.NamedTemporaryFile(suffix=".npz", delete=False) as f:
         path = f.name
@@ -41,25 +50,31 @@ def _make_bnn_chi_ale(seed: int = 0) -> BNN_CHI_ALE:
     return BNN_CHI_ALE.from_file(path)
 
 
-def _sample_theta(bnn_ale: BNN_CHI_ALE, N: int, seed: int = 42) -> torch.Tensor:
+def _sample_theta(
+    bnn_ale: BNN_CHI_ALE, N: int, seed: int = 42
+) -> torch.Tensor:
     """Sample N joint parameter vectors from the posterior."""
     torch.manual_seed(seed)
     joint = bnn_ale.make_joint_posterior()
     return joint.sample((N,)).float()
 
 
-
 def test_from_file_round_trip():
     rng = np.random.default_rng(7)
-    mu_mu  = rng.standard_normal(_N_WEIGHTS).astype(np.float32)
+    mu_mu = rng.standard_normal(_N_WEIGHTS).astype(np.float32)
     std_mu = np.abs(rng.standard_normal(_N_WEIGHTS)).astype(np.float32) + 1e-3
-    mu_sig  = rng.standard_normal(_N_WEIGHTS).astype(np.float32)
+    mu_sig = rng.standard_normal(_N_WEIGHTS).astype(np.float32)
     std_sig = np.abs(rng.standard_normal(_N_WEIGHTS)).astype(np.float32) + 1e-3
 
     with tempfile.NamedTemporaryFile(suffix=".npz", delete=False) as f:
         path = f.name
-    np.savez(path, w_mean_mu=mu_mu, w_std_mu=std_mu,
-             w_mean_sigma=mu_sig, w_std_sigma=std_sig)
+    np.savez(
+        path,
+        w_mean_mu=mu_mu,
+        w_std_mu=std_mu,
+        w_mean_sigma=mu_sig,
+        w_std_sigma=std_sig,
+    )
 
     # Make from file
     bnn_ale = BNN_CHI_ALE.from_file(path)
@@ -67,8 +82,9 @@ def test_from_file_round_trip():
     np.testing.assert_allclose(bnn_ale.bnn_mu.posterior_mu.numpy(), mu_mu)
     np.testing.assert_allclose(bnn_ale.bnn_mu.posterior_sigma.numpy(), std_mu)
     np.testing.assert_allclose(bnn_ale.bnn_sigma.posterior_mu.numpy(), mu_sig)
-    np.testing.assert_allclose(bnn_ale.bnn_sigma.posterior_sigma.numpy(), std_sig)
-
+    np.testing.assert_allclose(
+        bnn_ale.bnn_sigma.posterior_sigma.numpy(), std_sig
+    )
 
 
 def test_joint_posterior_w_ale_prior():
@@ -79,15 +95,14 @@ def test_joint_posterior_w_ale_prior():
     assert joint.base_dist.scale[-1].item() == pytest.approx(1.0)
 
 
-
 def test_split_shapes():
     bnn_ale = _make_bnn_chi_ale()
     N = 5
     theta = _sample_theta(bnn_ale, N)
     w_mu, w_sigma, w_ale = bnn_ale._split(theta)
-    assert w_mu.shape    == (N, _N_WEIGHTS)
+    assert w_mu.shape == (N, _N_WEIGHTS)
     assert w_sigma.shape == (N, _N_WEIGHTS)
-    assert w_ale.shape   == (N,)
+    assert w_ale.shape == (N,)
 
 
 def test_split_hidden_shared():
@@ -107,7 +122,7 @@ def test_split_output_layers_differ():
     joint = bnn_ale.make_joint_posterior()
     theta = joint.sample((100,)).float()
     w_mu, w_sigma, _ = bnn_ale._split(theta)
-    mu_out    = w_mu[:,    N_HIDDEN:].numpy()
+    mu_out = w_mu[:, N_HIDDEN:].numpy()
     sigma_out = w_sigma[:, N_HIDDEN:].numpy()
     assert not np.allclose(mu_out, sigma_out)
 
@@ -132,7 +147,6 @@ def test_simple_forward_shape(N):
     assert out.shape == (N,)
 
 
-
 def test_forward_matches_simple_forward():
     """forward(theta[i], x[j]) must equal simple_forward(theta[i:i+1], x[j:j+1])."""
     N, M = 3, 4
@@ -147,7 +161,8 @@ def test_forward_matches_simple_forward():
         for j in range(M):
             with torch.no_grad():
                 ref = bnn_ale.simple_forward(
-                    theta[i:i+1], x[j:j+1]
+                    theta[i : i + 1], x[j : j + 1]
                 ).item()
-            np.testing.assert_allclose(out_batch[i, j], ref, rtol=1e-4, atol=1e-5)
-
+            np.testing.assert_allclose(
+                out_batch[i, j], ref, rtol=1e-4, atol=1e-5
+            )
