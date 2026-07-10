@@ -44,7 +44,9 @@ class BNN_CHI_ALE(nn.Module):
         self.bnn_sigma = bnn_sigma
 
     @classmethod
-    def from_file(cls, npz_path: str) -> "BNN_CHI_ALE":
+    def from_file(
+        cls, npz_path: str, dtype: torch.dtype = torch.float32
+    ) -> "BNN_CHI_ALE":
         """Load both heads from bestLRM10D_posterior.npz."""
         data = np.load(npz_path)
         bnn_mu = BNN_CHI(
@@ -52,24 +54,16 @@ class BNN_CHI_ALE(nn.Module):
             D_H=20,
             N_H=4,
             D_Y=1,
-            posterior_mu=torch.from_numpy(
-                data["w_mean_mu"].astype(np.float32)
-            ),
-            posterior_sigma=torch.from_numpy(
-                data["w_std_mu"].astype(np.float32)
-            ),
+            posterior_mu=torch.from_numpy(data["w_mean_mu"]).to(dtype),
+            posterior_sigma=torch.from_numpy(data["w_std_mu"]).to(dtype),
         )
         bnn_sigma = BNN_CHI(
             D_X=10,
             D_H=20,
             N_H=4,
             D_Y=1,
-            posterior_mu=torch.from_numpy(
-                data["w_mean_sigma"].astype(np.float32)
-            ),
-            posterior_sigma=torch.from_numpy(
-                data["w_std_sigma"].astype(np.float32)
-            ),
+            posterior_mu=torch.from_numpy(data["w_mean_sigma"]).to(dtype),
+            posterior_sigma=torch.from_numpy(data["w_std_sigma"]).to(dtype),
         )
         return cls(bnn_mu, bnn_sigma)
 
@@ -80,12 +74,13 @@ class BNN_CHI_ALE(nn.Module):
         -------
         Independent Normal with mean/std of shape (1523,).
         """
+        dtype = self.bnn_mu.posterior_mu.dtype
         mu = torch.cat(
             [
                 self.bnn_mu.posterior_mu[:N_HIDDEN],  # shared hidden means
                 self.bnn_mu.posterior_mu[N_HIDDEN:],  # mu output means
                 self.bnn_sigma.posterior_mu[N_HIDDEN:],  # sigma output means
-                torch.zeros(1),  # w_ale mean = 0
+                torch.zeros(1, dtype=dtype),  # w_ale mean = 0
             ]
         )
         sigma = torch.cat(
@@ -93,7 +88,7 @@ class BNN_CHI_ALE(nn.Module):
                 self.bnn_mu.posterior_sigma[:N_HIDDEN],  # shared hidden stds
                 self.bnn_mu.posterior_sigma[N_HIDDEN:],  # mu output stds
                 self.bnn_sigma.posterior_sigma[N_HIDDEN:],  # sigma output stds
-                torch.ones(1),  # w_ale std = 1
+                torch.ones(1, dtype=dtype),  # w_ale std = 1
             ]
         )
         return torch.distributions.Independent(

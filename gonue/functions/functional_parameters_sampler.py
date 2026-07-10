@@ -5,7 +5,11 @@ from gonue import logger
 
 
 class FunctionalParametersSamplerArray(torch.nn.Module):
-    def __init__(self, posterior_samples: torch.Tensor | np.ndarray):
+    def __init__(
+        self,
+        posterior_samples: torch.Tensor | np.ndarray,
+        dtype: torch.dtype = torch.float32,
+    ):
 
         logger.info("Creating parameter sampler (from posterior samples)")
         super(FunctionalParametersSamplerArray, self).__init__()
@@ -14,6 +18,7 @@ class FunctionalParametersSamplerArray(torch.nn.Module):
         else:
             self.posterior_samples = posterior_samples
         self.num_posterior_samples = len(posterior_samples)
+        self.dtype = dtype
 
     def sample(self, num_samples: int) -> torch.Tensor:
         random_indices = torch.randint(
@@ -22,7 +27,7 @@ class FunctionalParametersSamplerArray(torch.nn.Module):
         return (
             self.posterior_samples[random_indices]
             .reshape(num_samples, -1)
-            .float()
+            .to(self.dtype)
         )
 
 
@@ -30,11 +35,15 @@ class FunctionalParametersSamplerDistribution(torch.nn.Module):
     def __init__(
         self,
         posterior_distribution: torch.distributions.distribution.Distribution,
+        dtype: torch.dtype = torch.float32,
     ):
 
         logger.info("Creating parameter sampler (from posterior distribution)")
         super(FunctionalParametersSamplerDistribution, self).__init__()
         self.posterior_distribution = posterior_distribution
+        self.dtype = dtype
 
     def sample(self, num_samples: int) -> torch.Tensor:
-        return self.posterior_distribution.sample((num_samples,)).float()
+        return self.posterior_distribution.sample((num_samples,)).to(
+            self.dtype
+        )

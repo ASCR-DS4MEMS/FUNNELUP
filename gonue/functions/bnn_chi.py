@@ -292,6 +292,7 @@ class BNN_CHI(nn.Module):
         D_H: int = 20,
         N_H: int = 4,
         D_Y: int = 1,
+        dtype: torch.dtype = torch.float32,
     ) -> "BNN_CHI":
         """Load BNN_CHI from an .npz file obtained by ``bnn_utils/extract_posterior.py``.
         (so that we don't always pass numpy arrays)
@@ -302,14 +303,16 @@ class BNN_CHI(nn.Module):
             Path to ``bnn_utils/bestLRM10D_posterior.npz``.
         D_X, D_H, N_H, D_Y:
             Architecture hyperparameters (defaults match bestLRM10D).
+        dtype:
+            Precision of the posterior buffers (torch.float32 or torch.float64).
 
         Returns
         -------
         BNN_CHI object.
         """
         data = np.load(npz_path)
-        mu = torch.from_numpy(data["w_mean_mu"].astype(np.float32))
-        sigma = torch.from_numpy(data["w_std_mu"].astype(np.float32))
+        mu = torch.from_numpy(data["w_mean_mu"]).to(dtype)
+        sigma = torch.from_numpy(data["w_std_mu"]).to(dtype)
         return cls(
             D_X=D_X,
             D_H=D_H,
