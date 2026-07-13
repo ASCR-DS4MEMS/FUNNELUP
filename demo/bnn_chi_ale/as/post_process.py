@@ -213,7 +213,7 @@ def plot_parity_mean(mean_orig, mean_rec, figure_dir, mse_lines):
     vmin = min(mean_orig.min(), mean_rec.min())
     vmax = max(mean_orig.max(), mean_rec.max())
     rel_mse = _rel_mse_pct(mean_orig, mean_rec)
-    mse_lines.append(f"Mean chi parity  rel-MSE = {rel_mse:.4f} %")
+    mse_lines.append(f"Mean chi parity  rel-MSE = {rel_mse:.4e} %")
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.axline((0, 0), slope=1, color="k", lw=1.5, ls="--")
     hb = ax.hexbin(
@@ -229,7 +229,7 @@ def plot_parity_mean(mean_orig, mean_rec, figure_dir, mse_lines):
     ax.set_ylim(vmin, vmax)
     ax.set_xlabel(r"$\langle\widetilde{\chi}\rangle$ original")
     ax.set_ylabel(r"$\langle\widetilde{\chi}\rangle$ reconstructed")
-    ax.set_title(f"Mean parity  rel-MSE = {rel_mse:.2f}%")
+    ax.set_title(f"Mean parity  rel-MSE = {rel_mse:.2e}%")
     ax.set_aspect("equal")
     fig.tight_layout()
     fname = os.path.join(figure_dir, "parity_mean.pdf")
@@ -242,7 +242,7 @@ def plot_parity_std(std_orig, std_rec, figure_dir, mse_lines):
     vmin = min(std_orig.min(), std_rec.min())
     vmax = max(std_orig.max(), std_rec.max())
     rel_mse = _rel_mse_pct(std_orig, std_rec)
-    mse_lines.append(f"Std  chi parity  rel-MSE = {rel_mse:.4f} %")
+    mse_lines.append(f"Std  chi parity  rel-MSE = {rel_mse:.4e} %")
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.axline((0, 0), slope=1, color="k", lw=1.5, ls="--")
     hb = ax.hexbin(
@@ -258,7 +258,7 @@ def plot_parity_std(std_orig, std_rec, figure_dir, mse_lines):
     ax.set_ylim(vmin, vmax)
     ax.set_xlabel(r"$\sigma[\widetilde{\chi}]$ original")
     ax.set_ylabel(r"$\sigma[\widetilde{\chi}]$ reconstructed")
-    ax.set_title(f"Total std parity  rel-MSE = {rel_mse:.2f}%")
+    ax.set_title(f"Total std parity  rel-MSE = {rel_mse:.2e}%")
     ax.set_aspect("equal")
     fig.tight_layout()
     fname = os.path.join(figure_dir, "parity_std.pdf")
@@ -418,7 +418,12 @@ def main():
     print(f"Sampling {N_WEIGHT_SAMPLES} joint parameter vectors ...")
     with torch.no_grad():
         theta = joint.sample((N_WEIGHT_SAMPLES,)).float()
-    theta_np = theta.numpy()
+
+    # Independent draw for the reconstructed (embedded) ensemble, so parity
+    # measures the distribution match, not a paired reconstruction.
+    print(f"Sampling {N_WEIGHT_SAMPLES} embedded samples ...")
+    with torch.no_grad():
+        theta_indep_np = joint.sample((N_WEIGHT_SAMPLES,)).float().numpy()
 
     print("BNN_CHI_ALE forward -- original parameters ...")
     preds_orig = _preds_physical(bnn_ale, x_scaled, theta)
@@ -467,7 +472,9 @@ def main():
         mse_log_path = os.path.join(figure_dir, "relative_mse.txt")
         os.makedirs(figure_dir, exist_ok=True)
 
-        theta_rec_np = _reconstruct_params(theta_np, W, mu_as)  # (N, 1523)
+        theta_rec_np = _reconstruct_params(
+            theta_indep_np, W, mu_as
+        )  # (N, 1523)
         theta_rec_t = torch.from_numpy(theta_rec_np)
         preds_rec = _preds_physical(bnn_ale, x_scaled, theta_rec_t)
 

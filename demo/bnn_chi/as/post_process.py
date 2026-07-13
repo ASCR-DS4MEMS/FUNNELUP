@@ -206,7 +206,7 @@ def plot_parity_mean(mean_orig, mean_rec, figure_dir, mse_lines):
     vmin = min(mean_orig.min(), mean_rec.min())
     vmax = max(mean_orig.max(), mean_rec.max())
     rel_mse = _rel_mse_pct(mean_orig, mean_rec)
-    mse_lines.append(f"Mean chi parity  rel-MSE = {rel_mse:.4f} %")
+    mse_lines.append(f"Mean chi parity  rel-MSE = {rel_mse:.4e} %")
 
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.axline((0, 0), slope=1, color="k", lw=1.5, ls="--")
@@ -223,7 +223,7 @@ def plot_parity_mean(mean_orig, mean_rec, figure_dir, mse_lines):
     ax.set_ylim(vmin, vmax)
     ax.set_xlabel(r"$\langle\widetilde{\chi}\rangle$ original weights")
     ax.set_ylabel(r"$\langle\widetilde{\chi}\rangle$ reconstructed weights")
-    ax.set_title(f"Mean parity  rel-MSE = {rel_mse:.2f}%")
+    ax.set_title(f"Mean parity  rel-MSE = {rel_mse:.2e}%")
     ax.set_aspect("equal")
     fig.tight_layout()
     fname = os.path.join(figure_dir, "parity_mean.pdf")
@@ -236,7 +236,7 @@ def plot_parity_std(std_orig, std_rec, figure_dir, mse_lines):
     vmin = min(std_orig.min(), std_rec.min())
     vmax = max(std_orig.max(), std_rec.max())
     rel_mse = _rel_mse_pct(std_orig, std_rec)
-    mse_lines.append(f"Std  chi parity  rel-MSE = {rel_mse:.4f} %")
+    mse_lines.append(f"Std  chi parity  rel-MSE = {rel_mse:.4e} %")
 
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.axline((0, 0), slope=1, color="k", lw=1.5, ls="--")
@@ -255,7 +255,7 @@ def plot_parity_std(std_orig, std_rec, figure_dir, mse_lines):
     ax.set_ylabel(
         r"$\sigma_{\rm epi}[\widetilde{\chi}]$ reconstructed weights"
     )
-    ax.set_title(f"Epistemic std parity  rel-MSE = {rel_mse:.2f}%")
+    ax.set_title(f"Epistemic std parity  rel-MSE = {rel_mse:.2e}%")
     ax.set_aspect("equal")
     fig.tight_layout()
     fname = os.path.join(figure_dir, "parity_std.pdf")
@@ -420,9 +420,13 @@ def main():
     print("Loading BNN posterior ...")
     bnn = BNN_CHI.from_file(POSTERIOR_PATH)
 
-    print(f"Sampling {N_WEIGHT_SAMPLES} weight vectors ...")
+    print(f"Sampling {N_WEIGHT_SAMPLES} weight vectors (original space) ...")
     w_samples = bnn.sample_weights(N_WEIGHT_SAMPLES)  # (N, 1501)
-    w_np = w_samples.numpy()
+
+    # Independent draw for the reconstructed (embedded) ensemble, so parity
+    # measures the distribution match, not a paired reconstruction.
+    print(f"Sampling {N_WEIGHT_SAMPLES} embedded samples ...")
+    w_indep_np = bnn.sample_weights(N_WEIGHT_SAMPLES).numpy()  # (N, 1501)
 
     print("BNN forward — original weights ...")
     preds_orig = _preds_physical(bnn, x_scaled, w_samples)  # (N, M)
@@ -480,7 +484,7 @@ def main():
         os.makedirs(figure_dir, exist_ok=True)
 
         # projection -> reconstruction -> BNN forward
-        w_rec_np = _reconstruct_weights(w_np, W, mu_as)  # (N, 1501)
+        w_rec_np = _reconstruct_weights(w_indep_np, W, mu_as)  # (N, 1501)
         w_rec_t = torch.from_numpy(w_rec_np)
         preds_rec = _preds_physical(bnn, x_scaled, w_rec_t)  # (N, M)
 

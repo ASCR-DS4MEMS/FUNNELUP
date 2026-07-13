@@ -246,7 +246,7 @@ def plot_parity_mean(mean_orig, mean_dec, figure_dir, mse_lines):
     vmin = min(mean_orig.min(), mean_dec.min())
     vmax = max(mean_orig.max(), mean_dec.max())
     rel_mse = _rel_mse_pct(mean_orig, mean_dec)
-    mse_lines.append(f"Mean chi parity  rel-MSE = {rel_mse:.4f} %")
+    mse_lines.append(f"Mean chi parity  rel-MSE = {rel_mse:.4e} %")
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.axline((0, 0), slope=1, color="k", lw=1.5, ls="--")
     hb = ax.hexbin(
@@ -262,7 +262,7 @@ def plot_parity_mean(mean_orig, mean_dec, figure_dir, mse_lines):
     ax.set_ylim(vmin, vmax)
     ax.set_xlabel(r"$\langle\widetilde{\chi}\rangle$ original")
     ax.set_ylabel(r"$\langle\widetilde{\chi}\rangle$ decoded")
-    ax.set_title(f"Mean parity  rel-MSE = {rel_mse:.2f}%")
+    ax.set_title(f"Mean parity  rel-MSE = {rel_mse:.2e}%")
     ax.set_aspect("equal")
     fig.tight_layout()
     fname = os.path.join(figure_dir, "parity_mean.pdf")
@@ -275,7 +275,7 @@ def plot_parity_std(std_orig, std_dec, figure_dir, mse_lines):
     vmin = min(std_orig.min(), std_dec.min())
     vmax = max(std_orig.max(), std_dec.max())
     rel_mse = _rel_mse_pct(std_orig, std_dec)
-    mse_lines.append(f"Std  chi parity  rel-MSE = {rel_mse:.4f} %")
+    mse_lines.append(f"Std  chi parity  rel-MSE = {rel_mse:.4e} %")
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.axline((0, 0), slope=1, color="k", lw=1.5, ls="--")
     hb = ax.hexbin(
@@ -291,7 +291,7 @@ def plot_parity_std(std_orig, std_dec, figure_dir, mse_lines):
     ax.set_ylim(vmin, vmax)
     ax.set_xlabel(r"$\sigma[\widetilde{\chi}]$ original")
     ax.set_ylabel(r"$\sigma[\widetilde{\chi}]$ decoded")
-    ax.set_title(f"Total std parity  rel-MSE = {rel_mse:.2f}%")
+    ax.set_title(f"Total std parity  rel-MSE = {rel_mse:.2e}%")
     ax.set_aspect("equal")
     fig.tight_layout()
     fname = os.path.join(figure_dir, "parity_std.pdf")
@@ -457,8 +457,14 @@ def main():
     print("BNN_CHI_ALE forward -- original parameters ...")
     preds_orig = _preds_physical(bnn_ale, x_scaled, theta)
 
+    # Independent draw for the embedded ensemble, so parity measures the
+    # distribution match, not a paired reconstruction.
+    print(f"Sampling {N_WEIGHT_SAMPLES} embedded samples ...")
+    with torch.no_grad():
+        theta_indep = joint.sample((N_WEIGHT_SAMPLES,)).float()
+
     print("Encoding + decoding parameters ...")
-    theta_dec_np = _decode_theta(enc_model, theta)
+    theta_dec_np = _decode_theta(enc_model, theta_indep)
     theta_dec_t = torch.from_numpy(theta_dec_np.astype(np.float32))
 
     print("BNN_CHI_ALE forward -- decoded parameters ...")
