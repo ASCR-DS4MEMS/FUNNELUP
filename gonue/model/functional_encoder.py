@@ -492,7 +492,8 @@ class FunctionalParametersEncoder(nn.Module):
                 test_loss = None
             if trial is not None:
                 if test_loss is not None:
-                    trial.report(test_loss, epoch)
+                    # First element of the test loss tuple is the total loss
+                    trial.report(test_loss[0], epoch)
                 # Handle pruning based on the intermediate value.
                 if trial.should_prune():
                     raise optuna.exceptions.TrialPruned()

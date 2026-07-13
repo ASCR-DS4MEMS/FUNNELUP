@@ -1,0 +1,67 @@
+"""
+Optuna hyperparameter optimization for the nl_burgers embedding, at
+fixed latent dimension and loss weights (see gonue.model.hyper_opt for the
+search space).
+
+Run: python hyper_opt.py
+Results: hyper_opt/nl_burgers.db (resumable) and hyper_opt/best_params.json
+"""
+
+import os
+
+import numpy as np
+import torch
+from embedding import make_input_parameters, make_posterior
+from sklearn.model_selection import train_test_split
+
+from gonue.functions.burgers import NonLinearBurgers_RHS
+from gonue.functions.functional_parameters_sampler import (
+    FunctionalParametersSamplerArray,
+)
+from gonue.model.hyper_opt import make_objective, run_study
+from gonue.model.loss import mse_loss
+
+# Fixed settings, matching embedding.py
+LATENT_DIM = 1
+LOSS_WEIGHTS = [0.0, 10000.0]
+MIN_BOUNDS = torch.Tensor(np.array([0.0, 0.0]))
+MAX_BOUNDS = torch.Tensor(np.array([4.0, 4.0]))
+
+N_TRIALS = 50
+NUM_STEPS = 20000  # Adamax steps per trial (fair across batch sizes)
+LOG_ROOT = os.path.join(os.path.dirname(__file__), "hyper_opt")
+
+
+def main() -> None:
+    posterior = make_posterior()
+    func_par_sampler = FunctionalParametersSamplerArray(posterior)
+
+    input_parameters = make_input_parameters()
+    x_train, x_test = train_test_split(input_parameters, shuffle=True)
+
+    objective = make_objective(
+        data_dim=posterior.shape[1],
+        latent_dim=LATENT_DIM,
+        loss_fn=mse_loss,
+        loss_weights=LOSS_WEIGHTS,
+        functional_rhs=NonLinearBurgers_RHS(),
+        functional_parameters_sampler=func_par_sampler,
+        x_train=torch.from_numpy(x_train).float(),
+        x_test=torch.from_numpy(x_test).float(),
+        num_epochs=1,  # ignored: NUM_STEPS caps the training length
+        num_steps=NUM_STEPS,
+        log_root=LOG_ROOT,
+        final_activation_name="bounded",
+        min_bounds=MIN_BOUNDS,
+        max_bounds=MAX_BOUNDS,
+    )
+    run_study(
+        objective,
+        study_name="nl_burgers",
+        storage_folder=LOG_ROOT,
+        n_trials=N_TRIALS,
+    )
+
+
+if __name__ == "__main__":
+    main()
