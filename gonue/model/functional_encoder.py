@@ -499,20 +499,27 @@ class FunctionalParametersEncoder(nn.Module):
                     raise optuna.exceptions.TrialPruned()
 
         if num_steps_lbfgs > 0:
-            steps_done_lbfgs = self._train_lbfgs_stage(
-                train_data_loader=train_data_loader,
-                functional_parameters_sampler=functional_parameters_sampler,
-                batch_size_functional_parameters=batch_size_functional_parameters,
-                functional_rhs=functional_rhs,
-                num_steps_lbfgs=num_steps_lbfgs,
-                lbfgs_num_data=lbfgs_num_data,
-                lbfgs_learning_rate=lbfgs_learning_rate,
-                lbfgs_history_size=lbfgs_history_size,
-                lbfgs_max_iter=lbfgs_max_iter,
-                loss_weights=loss_weights,
-                log_folder=log_folder,
-                step_offset=total_steps,
-            )
+            try:
+                steps_done_lbfgs = self._train_lbfgs_stage(
+                    train_data_loader=train_data_loader,
+                    functional_parameters_sampler=functional_parameters_sampler,
+                    batch_size_functional_parameters=batch_size_functional_parameters,
+                    functional_rhs=functional_rhs,
+                    num_steps_lbfgs=num_steps_lbfgs,
+                    lbfgs_num_data=lbfgs_num_data,
+                    lbfgs_learning_rate=lbfgs_learning_rate,
+                    lbfgs_history_size=lbfgs_history_size,
+                    lbfgs_max_iter=lbfgs_max_iter,
+                    loss_weights=loss_weights,
+                    log_folder=log_folder,
+                    step_offset=total_steps,
+                )
+            except (torch.OutOfMemoryError, RuntimeError) as err:
+                if trial is not None:
+                    # Make sure hyper par tuning can proceed
+                    raise optuna.exceptions.TrialPruned()
+                else:
+                    raise err
             if test_data_loader is not None:
                 test_loss = self.compute_test_loss(
                     test_data_loader=test_data_loader,
