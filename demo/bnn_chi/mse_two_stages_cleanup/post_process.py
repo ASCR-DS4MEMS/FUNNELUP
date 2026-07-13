@@ -1,15 +1,14 @@
 """
 Post-processing for the anchored two-stage BNN-chi fluctuation embedding.
 
-Compares chi_SFS predictions made with the original weight posterior against
-predictions made with weights reconstructed through the encoder-decoder.
-The encoder-decoder operates on standardized fluctuations (see embedding.py)
-so the round trip is
+Compares two independently sampled ensembles of chi_SFS predictions:
+* original: weights sampled from the posterior
+* embedded: an independent posterior draw pushed through the encoder
+  (sampling the embedded variable) and decoded back to weights via
+  w_mean + sigma * w_dec (see embedding.py)
 
-    w -> (w - w_mean) / sigma -> decoder(encoder(.)) -> w_mean + sigma * w_dec
-
-All figures and metrics are identical to the mse demo so runs can be
-compared side by side.
+Mean/std parity therefore measures the distribution match between the
+original and embedded stochastic spaces, not a paired reconstruction.
 
 Run from demo/bnn_chi/mse_two_stages3/:
     python post_process.py
@@ -215,7 +214,7 @@ def plot_parity_mean(mean_orig, mean_dec, figure_dir, mse_lines):
     vmin = min(mean_orig.min(), mean_dec.min())
     vmax = max(mean_orig.max(), mean_dec.max())
     rel_mse = _rel_mse_pct(mean_orig, mean_dec)
-    mse_lines.append(f"Mean chi parity  rel-MSE = {rel_mse:.4f} %")
+    mse_lines.append(f"Mean chi parity  rel-MSE = {rel_mse:.4e} %")
 
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.axline((0, 0), slope=1, color="k", lw=1.5, ls="--")
@@ -232,7 +231,7 @@ def plot_parity_mean(mean_orig, mean_dec, figure_dir, mse_lines):
     ax.set_ylim(vmin, vmax)
     ax.set_xlabel(r"$\langle\widetilde{\chi}\rangle$ original weights")
     ax.set_ylabel(r"$\langle\widetilde{\chi}\rangle$ decoded weights")
-    ax.set_title(f"Mean parity  rel-MSE = {rel_mse:.2f}%")
+    ax.set_title(f"Mean parity  rel-MSE = {rel_mse:.2e}%")
     ax.set_aspect("equal")
     fig.tight_layout()
     fname = os.path.join(figure_dir, "parity_mean.pdf")
@@ -245,7 +244,7 @@ def plot_parity_std(std_orig, std_dec, figure_dir, mse_lines):
     vmin = min(std_orig.min(), std_dec.min())
     vmax = max(std_orig.max(), std_dec.max())
     rel_mse = _rel_mse_pct(std_orig, std_dec)
-    mse_lines.append(f"Std  chi parity  rel-MSE = {rel_mse:.4f} %")
+    mse_lines.append(f"Std  chi parity  rel-MSE = {rel_mse:.4e} %")
 
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.axline((0, 0), slope=1, color="k", lw=1.5, ls="--")
@@ -262,7 +261,7 @@ def plot_parity_std(std_orig, std_dec, figure_dir, mse_lines):
     ax.set_ylim(vmin, vmax)
     ax.set_xlabel(r"$\sigma_{\rm epi}[\widetilde{\chi}]$ original weights")
     ax.set_ylabel(r"$\sigma_{\rm epi}[\widetilde{\chi}]$ decoded weights")
-    ax.set_title(f"Epistemic std parity  rel-MSE = {rel_mse:.2f}%")
+    ax.set_title(f"Epistemic std parity  rel-MSE = {rel_mse:.2e}%")
     ax.set_aspect("equal")
     fig.tight_layout()
     fname = os.path.join(figure_dir, "parity_std.pdf")
@@ -449,18 +448,22 @@ def main():
     mse_log_path = os.path.join(figure_dir, "relative_mse.txt")
     os.makedirs(figure_dir, exist_ok=True)
 
-    # ── sample weights ────────────────────────────────────────────────────────
-    print(f"Sampling {N_WEIGHT_SAMPLES} weight vectors ...")
+    # ── original ensemble: sample the original stochastic space ───────────────
+    print(f"Sampling {N_WEIGHT_SAMPLES} weight vectors (original space) ...")
     w_samples = bnn.sample_weights(N_WEIGHT_SAMPLES)  # (N, 1501)
 
-    # ── predictions with original weights ─────────────────────────────────────
     print("BNN forward — original weights ...")
     preds_orig = _preds_physical(bnn, x_scaled, w_samples)  # (N, M)
 
-    # ── encode -> decode -> BNN forward ─────────────────────────────────────────
-    print("Encoding + decoding weight fluctuations ...")
+    # ── embedded ensemble: sample the embedded variable ───────────────────────
+    # An independent posterior draw is pushed through the encoder (that is how
+    # the embedded variable is sampled) and decoded. Original and embedded
+    # ensembles are therefore independent: mean/std parity measures the
+    # distribution match, not a paired reconstruction.
+    print(f"Sampling {N_WEIGHT_SAMPLES} embedded samples ...")
+    w_indep = bnn.sample_weights(N_WEIGHT_SAMPLES)  # (N, 1501)
     w_decoded_np = _decode_weights(
-        enc_model, w_samples, mu_t, sigma_t
+        enc_model, w_indep, mu_t, sigma_t
     )  # (N, 1501)
     w_decoded_t = torch.from_numpy(w_decoded_np.astype(np.float32))
 
