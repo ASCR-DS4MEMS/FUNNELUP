@@ -22,7 +22,6 @@ Requires (relative to demo/bnn_chi/mse_two_stages3/):
 
 import argparse
 import os
-import pickle
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -37,7 +36,6 @@ from gonue.functions.bnn_chi import (
 from gonue.model.functional_encoder import FunctionalParametersEncoder
 from gonue.model.loss import mse_loss
 from gonue.utils.conditional_average import conditional_average
-from gonue.utils.torch_utils import load_model
 
 # ── configuration ─────────────────────────────────────────────────────────────
 _DEMO_DIR = os.path.dirname(__file__)
@@ -71,65 +69,6 @@ FEATURES = [
 ]
 
 D_X, D_H, N_H, D_Y = 10, 20, 4, 1
-
-
-# ── model loading ──────────────────────────────────────────────────────────────
-
-
-def _read_test_loss(log_folder):
-    filename = os.path.join(log_folder, "test_loss.csv")
-    vals = np.loadtxt(filename, delimiter=";", skiprows=1)
-    if vals.ndim == 1:
-        vals = vals[np.newaxis, :]
-    best_ind = np.argmin(vals[:, 1])
-    if best_ind == vals.shape[0] - 1:
-        return "final"
-    return vals[best_ind, 0]
-
-
-def _get_model_it(log_folder):
-    iterations = []
-    for fn in os.listdir(log_folder):
-        if (
-            fn.startswith("model_")
-            and fn.endswith(".pt")
-            and "final" not in fn
-        ):
-            iterations.append(int(fn[6 : fn.index(".pt")]))
-    return np.array(iterations)
-
-
-def _find_best_model_file(log_folder):
-    best_iter = _read_test_loss(log_folder)
-    iterations = _get_model_it(log_folder)
-    final_path = os.path.join(log_folder, "model_final.pt")
-    if best_iter == "final":
-        if os.path.exists(final_path):
-            return final_path
-        # Training interrupted before final save — use latest checkpoint
-        return os.path.join(log_folder, f"model_{iterations.max()}.pt")
-    ind = np.argmin(abs(iterations - best_iter))
-    return os.path.join(log_folder, f"model_{iterations[ind]}.pt")
-
-
-def make_model(log_folder):
-    with open(os.path.join(log_folder, "model_attributes.pkl"), "rb") as f:
-        att = pickle.load(f)
-    model = FunctionalParametersEncoder(
-        data_dim=att["data_dim"],
-        latent_dim=att["latent_dim"],
-        hidden_units=att["hidden_units"],
-        activation_name=att["activation_name"],
-        final_activation_name=att.get("final_activation_name", "identity"),
-        loss_fn=mse_loss,
-        min_bounds=att.get("min_bounds"),
-        max_bounds=att.get("max_bounds"),
-    )
-    model_path = _find_best_model_file(log_folder)
-    print(f"  Loading model from {model_path}")
-    model = load_model(model, model_path)
-    model.eval()
-    return model
 
 
 # ── prediction helpers ─────────────────────────────────────────────────────────
@@ -478,20 +417,11 @@ def main():
     parser.add_argument(
         "--log_folder",
         default="train_log",
-        help="Training log folder name (relative to demo/bnn_chi/mse_two_stages3/). Default: train_log",
+        help="Training log folder name (relative to demo/bnn_chi/mse_two_stages_cleanup/). Default: train_log",
     )
     args = parser.parse_args()
 
     log_folder = os.path.join(_DEMO_DIR, args.log_folder)
-
-    # Read latent dim from saved attributes to build figure path
-    with open(os.path.join(log_folder, "model_attributes.pkl"), "rb") as f:
-        att = pickle.load(f)
-    latent_dim = att["latent_dim"]
-
-    figure_dir = os.path.join(_DEMO_DIR, "Figures", f"{latent_dim}dim")
-    mse_log_path = os.path.join(figure_dir, "relative_mse.txt")
-    os.makedirs(figure_dir, exist_ok=True)
 
     # ── load data ─────────────────────────────────────────────────────────────
     print("Loading data ...")
@@ -509,7 +439,15 @@ def main():
     sigma_t = bnn.posterior_sigma  # (1501,)
 
     print("Loading embedding model ...")
-    enc_model = make_model(log_folder)
+    enc_model = FunctionalParametersEncoder.from_log_folder(
+        log_folder, loss_fn=mse_loss
+    )
+
+    figure_dir = os.path.join(
+        _DEMO_DIR, "Figures", f"{enc_model.latent_dim}dim"
+    )
+    mse_log_path = os.path.join(figure_dir, "relative_mse.txt")
+    os.makedirs(figure_dir, exist_ok=True)
 
     # ── sample weights ────────────────────────────────────────────────────────
     print(f"Sampling {N_WEIGHT_SAMPLES} weight vectors ...")

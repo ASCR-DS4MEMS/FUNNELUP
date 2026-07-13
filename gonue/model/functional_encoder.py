@@ -1,4 +1,5 @@
 import copy
+import os
 import pickle
 
 import numpy as np
@@ -19,6 +20,7 @@ from gonue.functions.sa import SpalartAllmaras_RHS
 from gonue.model.blocks import *
 from gonue.model.loss import *
 from gonue.utils.torch_utils import (
+    find_best_checkpoint,
     get_device_type,
     get_num_parameters,
     load_model,
@@ -203,6 +205,28 @@ class FunctionalParametersEncoder(nn.Module):
             "max_bounds": self.max_bounds,
             "dtype": self.dtype,
         }
+
+    @classmethod
+    def from_log_folder(
+        cls,
+        log_folder: str,
+        loss_fn=moment_match_loss,
+        checkpoint_file: str | None = None,
+    ) -> "FunctionalParametersEncoder":
+        """Rebuild a trained encoder from a training log folder.
+
+        Reads the architecture from ``model_attributes.pkl`` and loads
+        ``checkpoint_file`` (default: the checkpoint with the lowest test
+        loss, see ``find_best_checkpoint``). Returns the model in eval mode.
+        """
+        with open(os.path.join(log_folder, "model_attributes.pkl"), "rb") as f:
+            attributes = pickle.load(f)
+        model = cls(loss_fn=loss_fn, **attributes)
+        if checkpoint_file is None:
+            checkpoint_file = find_best_checkpoint(log_folder)
+        model = load_model(model, checkpoint_file)
+        model.eval()
+        return model
 
     def forward(self, functional_parameters: torch.Tensor) -> torch.Tensor:
         device = next(self.encoder.parameters()).device

@@ -140,3 +140,43 @@ def load_model(model, state_dict_file, device_type=None):
 
     model.load_state_dict(torch.load(state_dict_file, weights_only=True))
     return model
+
+
+def find_best_checkpoint(log_folder: str, prefix: str = "model") -> str:
+    """Path of the checkpoint with the lowest test loss in a training log.
+
+    Reads ``test_loss.csv`` (written by ``train_model``) and returns the
+    saved checkpoint closest to the best step. When the best step is the
+    last one recorded, ``{prefix}_final.pt`` is returned if it exists
+    (falling back to the latest numbered checkpoint, e.g. when training was
+    interrupted).
+    """
+    test_loss = np.loadtxt(
+        os.path.join(log_folder, "test_loss.csv"), delimiter=";", skiprows=1
+    )
+    if test_loss.ndim == 1:
+        test_loss = test_loss[np.newaxis, :]
+    best_ind = np.argmin(test_loss[:, 1])
+
+    checkpoint_steps = np.array(
+        [
+            int(fn[len(prefix) + 1 : fn.index(".pt")])
+            for fn in os.listdir(log_folder)
+            if fn.startswith(f"{prefix}_")
+            and fn.endswith(".pt")
+            and fn[len(prefix) + 1 : fn.index(".pt")].isdigit()
+        ]
+    )
+
+    if best_ind == test_loss.shape[0] - 1:
+        final_path = os.path.join(log_folder, f"{prefix}_final.pt")
+        if os.path.exists(final_path):
+            return final_path
+        # Training interrupted before the final save - use latest checkpoint
+        return os.path.join(
+            log_folder, f"{prefix}_{checkpoint_steps.max()}.pt"
+        )
+
+    best_step = test_loss[best_ind, 0]
+    closest = checkpoint_steps[np.argmin(abs(checkpoint_steps - best_step))]
+    return os.path.join(log_folder, f"{prefix}_{closest}.pt")
