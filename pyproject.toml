@@ -29,6 +29,8 @@ dependencies = [
     "channelrans1d@git+https://github.com/moprak-nrel/ChannelRANS1D.git@main",
 ]
 
+[project.optional-dependencies]
+
 [tool.setuptools.packages.find]
 where = ["."]
 

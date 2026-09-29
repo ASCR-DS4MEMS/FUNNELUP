@@ -127,10 +127,18 @@ def get_pdf_encoded(model):
 #    )
 
 
-def model_eval(model, n_func_par=10000, n_input_par=10000):
-
-    posterior = make_posterior()[:n_func_par, :]
-    gen_decoded = model.decoder(model.encoder(torch.Tensor(posterior)))
+def model_eval(model, n_func_par=10000, n_input_par=10000, independent=False):
+    """If independent, the generated ensemble encodes-decodes posterior
+    samples disjoint from the true ensemble, so moment comparisons measure
+    the distribution match rather than a paired reconstruction."""
+    posterior_all = make_posterior()
+    posterior = posterior_all[:n_func_par, :]
+    if independent:
+        assert posterior_all.shape[0] >= 2 * n_func_par
+        gen_input = posterior_all[n_func_par : 2 * n_func_par, :]
+    else:
+        gen_input = posterior
+    gen_decoded = model.decoder(model.encoder(torch.Tensor(gen_input)))
 
     # This is the normal approximztion
     # encoded = model.encoder(torch.Tensor(posterior)).detach().numpy()
@@ -196,7 +204,7 @@ def plot_functions(model):
 
     os.makedirs("Figures", exist_ok=True)
 
-    x_val, gen_values, true_values = model_eval(model)
+    x_val, gen_values, true_values = model_eval(model, independent=True)
     gen_mean = np.mean(gen_values, axis=0)
     gen_std = np.std(gen_values, axis=0)
     true_mean = np.mean(true_values, axis=0)

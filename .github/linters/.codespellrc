@@ -1,3 +1,3 @@
 [codespell]
-skip = None, .git,,*.pdf,build,_build,__pycache__,Figures,assets,htmlcov, basicutilityc 
+skip = None, .git,,*.pdf,build,_build,__pycache__,Figures,assets,htmlcov, basicutilityc, S-mluq-prop_feb10
 ignore-words = .github/linters/.codespell-ignore-words

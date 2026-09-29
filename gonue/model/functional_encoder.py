@@ -1,3 +1,5 @@
+import copy
+import os
 import pickle
 
 import numpy as np
@@ -18,6 +20,7 @@ from gonue.functions.sa import SpalartAllmaras_RHS
 from gonue.model.blocks import *
 from gonue.model.loss import *
 from gonue.utils.torch_utils import (
+    find_best_checkpoint,
     get_device_type,
     get_num_parameters,
     load_model,
@@ -29,6 +32,7 @@ from gonue.utils.torch_utils import (
 
 
 def learning_rate_schedule(epoch, epoch_end, lr_beg, lr_end):
+    epoch_end = max(epoch_end, 1)
     epoch_delay = epoch_end // 10
     if epoch < epoch_delay:
         return lr_beg
@@ -150,6 +154,7 @@ class FunctionalParametersEncoder(nn.Module):
         loss_fn=moment_match_loss,
         min_bounds: torch.Tensor | None = None,
         max_bounds: torch.Tensor | None = None,
+        dtype: torch.dtype = torch.float32,
     ):
         super(FunctionalParametersEncoder, self).__init__()
         self.data_dim = data_dim
@@ -157,6 +162,11 @@ class FunctionalParametersEncoder(nn.Module):
         self.hidden_units = hidden_units
         self.activation_name = activation_name
         self.final_activation_name = final_activation_name
+        self.dtype = dtype
+        if min_bounds is not None:
+            min_bounds = min_bounds.to(dtype)
+        if max_bounds is not None:
+            max_bounds = max_bounds.to(dtype)
         self.min_bounds = min_bounds
         self.max_bounds = max_bounds
         logger.info(
@@ -178,6 +188,8 @@ class FunctionalParametersEncoder(nn.Module):
             max_bounds=self.max_bounds,
         )
 
+        self.to(self.dtype)
+
         self.loss_fn = loss_fn
         assert self.loss_fn in [moment_match_loss, wass_loss, mse_loss]
         self.make_attributes_dict()
@@ -191,12 +203,35 @@ class FunctionalParametersEncoder(nn.Module):
             "final_activation_name": self.final_activation_name,
             "min_bounds": self.min_bounds,
             "max_bounds": self.max_bounds,
+            "dtype": self.dtype,
         }
+
+    @classmethod
+    def from_log_folder(
+        cls,
+        log_folder: str,
+        loss_fn=moment_match_loss,
+        checkpoint_file: str | None = None,
+    ) -> "FunctionalParametersEncoder":
+        """Rebuild a trained encoder from a training log folder.
+
+        Reads the architecture from ``model_attributes.pkl`` and loads
+        ``checkpoint_file`` (default: the checkpoint with the lowest test
+        loss, see ``find_best_checkpoint``). Returns the model in eval mode.
+        """
+        with open(os.path.join(log_folder, "model_attributes.pkl"), "rb") as f:
+            attributes = pickle.load(f)
+        model = cls(loss_fn=loss_fn, **attributes)
+        if checkpoint_file is None:
+            checkpoint_file = find_best_checkpoint(log_folder)
+        model = load_model(model, checkpoint_file)
+        model.eval()
+        return model
 
     def forward(self, functional_parameters: torch.Tensor) -> torch.Tensor:
         device = next(self.encoder.parameters()).device
         functional_parameters_encoded = self.encoder(
-            functional_parameters.to(device)
+            functional_parameters.to(device=device, dtype=self.dtype)
         )
         functional_parameters_decoded = self.decoder(
             functional_parameters_encoded
@@ -215,10 +250,11 @@ class FunctionalParametersEncoder(nn.Module):
 
         device = next(self.parameters()).device
         batch_func_par = func_par_sampler.sample(batch_size_func_par)
-        pred_func_par = self(batch_func_par.to(device))
+        batch_func_par = batch_func_par.to(device=device, dtype=self.dtype)
+        pred_func_par = self(batch_func_par)
         loss_info = loss_fn(
-            input_par_batch.to(device),
-            batch_func_par.to(device),
+            input_par_batch.to(device=device, dtype=self.dtype),
+            batch_func_par,
             pred_func_par,
             functional_rhs,
             loss_weights,
@@ -244,13 +280,27 @@ class FunctionalParametersEncoder(nn.Module):
         log_folder: str = "train_log",
         log_freq: int = 100,
         save_freq: int = 1000,
+        enable_mps: bool = True,
+        enable_cuda: bool = True,
         trial=None,
         loss_weights: list[float] = [1.0, 1.0, 1.0, 1.0],
+        num_steps_lbfgs: int = 0,
+        lbfgs_num_data: int | None = None,
+        lbfgs_learning_rate: float = 1.0,
+        lbfgs_history_size: int = 50,
+        lbfgs_max_iter: int = 20,
         kwargs={},
     ):
 
         # Device set up
-        device_type = get_device_type()
+        if self.dtype == torch.float64 and enable_mps:
+            logger.warning(
+                "float64 is not supported on MPS, disabling MPS backend"
+            )
+            enable_mps = False
+        device_type = get_device_type(
+            enable_mps=enable_mps, enable_cuda=enable_cuda
+        )
         device = torch.device(device_type)
 
         # Save the initial model and config
@@ -442,10 +492,51 @@ class FunctionalParametersEncoder(nn.Module):
                 test_loss = None
             if trial is not None:
                 if test_loss is not None:
-                    trial.report(test_loss, epoch)
+                    # First element of the test loss tuple is the total loss
+                    trial.report(test_loss[0], epoch)
                 # Handle pruning based on the intermediate value.
                 if trial.should_prune():
                     raise optuna.exceptions.TrialPruned()
+
+        if num_steps_lbfgs > 0:
+            try:
+                steps_done_lbfgs = self._train_lbfgs_stage(
+                    train_data_loader=train_data_loader,
+                    functional_parameters_sampler=functional_parameters_sampler,
+                    batch_size_functional_parameters=batch_size_functional_parameters,
+                    functional_rhs=functional_rhs,
+                    num_steps_lbfgs=num_steps_lbfgs,
+                    lbfgs_num_data=lbfgs_num_data,
+                    lbfgs_learning_rate=lbfgs_learning_rate,
+                    lbfgs_history_size=lbfgs_history_size,
+                    lbfgs_max_iter=lbfgs_max_iter,
+                    loss_weights=loss_weights,
+                    log_folder=log_folder,
+                    step_offset=total_steps,
+                )
+            except (torch.OutOfMemoryError, RuntimeError) as err:
+                if trial is not None:
+                    # Make sure hyper par tuning can proceed
+                    raise optuna.exceptions.TrialPruned()
+                else:
+                    raise err
+            if test_data_loader is not None:
+                test_loss = self.compute_test_loss(
+                    test_data_loader=test_data_loader,
+                    func_par_sampler=functional_parameters_sampler,
+                    batch_size_func_par=batch_size_functional_parameters,
+                    loss_fn=self.loss_fn,
+                    functional_rhs=functional_rhs,
+                    num_steps=num_steps_test,
+                    verbose=False,
+                    loss_weights=loss_weights,
+                )
+                log_training(
+                    total_steps + steps_done_lbfgs,
+                    list(test_loss),
+                    log_folder,
+                    filename="test_loss.csv",
+                )
 
         save_model(
             step=total_steps,
@@ -454,6 +545,128 @@ class FunctionalParametersEncoder(nn.Module):
             suffix_bypass="final",
             save_model_attributes=False,
         )
+
+    def _train_lbfgs_stage(
+        self,
+        train_data_loader: torch.utils.data.DataLoader,
+        functional_parameters_sampler,
+        batch_size_functional_parameters: int,
+        functional_rhs,
+        num_steps_lbfgs: int,
+        lbfgs_num_data: int | None,
+        lbfgs_learning_rate: float,
+        lbfgs_history_size: int,
+        lbfgs_max_iter: int,
+        loss_weights: list[float],
+        log_folder: str,
+        step_offset: int = 0,
+    ) -> int:
+        """Deterministic LBFGS refinement stage (PINN-style second stage).
+
+        The input data and the functional parameter samples are frozen before
+        the stage starts so that the loss is deterministic across closure
+        evaluations (required for the LBFGS line search).
+
+        Parameters
+        ----------
+        lbfgs_num_data:
+            Number of dataset entries used in the closure.
+            None means the full training set.
+        step_offset:
+            Step number at which the first stage stopped, used to continue
+            the numbering in the training log.
+
+        Returns
+        -------
+        Number of LBFGS steps actually performed.
+        """
+        device = next(self.parameters()).device
+        logger.info(
+            f"Starting LBFGS stage ({num_steps_lbfgs} steps) on {device}"
+        )
+
+        # Freeze the input data used by the closure
+        input_batches = []
+        num_collected = 0
+        for batch in train_data_loader:
+            input_batches.append(batch[0])
+            num_collected += batch[0].shape[0]
+            if lbfgs_num_data is not None and num_collected >= lbfgs_num_data:
+                break
+        input_par = torch.cat(input_batches, dim=0)
+        if lbfgs_num_data is not None:
+            input_par = input_par[:lbfgs_num_data]
+        input_par = input_par.to(device=device, dtype=self.dtype)
+        logger.info(f"\tLBFGS uses {input_par.shape[0]} data entries")
+
+        # Freeze the functional parameter samples
+        batch_func_par = functional_parameters_sampler.sample(
+            batch_size_functional_parameters
+        ).to(device=device, dtype=self.dtype)
+
+        # Checkpoint so a diverging LBFGS cannot lose the first-stage result
+        save_model(
+            step=step_offset,
+            model=self,
+            log_folder=log_folder,
+            suffix_bypass="pre_lbfgs",
+            save_model_attributes=False,
+        )
+        safe_state = copy.deepcopy(self.state_dict())
+
+        optimizer = torch.optim.LBFGS(
+            self.parameters(),
+            lr=lbfgs_learning_rate,
+            max_iter=lbfgs_max_iter,
+            history_size=lbfgs_history_size,
+            line_search_fn="strong_wolfe",
+        )
+
+        loss_info_holder = []
+
+        def closure():
+            optimizer.zero_grad()
+            pred_func_par = self(batch_func_par)
+            loss_info = self.loss_fn(
+                input_par,
+                batch_func_par,
+                pred_func_par,
+                functional_rhs,
+                loss_weights,
+            )
+            loss_info_holder.clear()
+            loss_info_holder.extend(loss_info)
+            loss = loss_info[0]
+            loss.backward()
+            return loss
+
+        self.train()
+        steps_done = 0
+        for step in range(1, num_steps_lbfgs + 1):
+            optimizer.step(closure)
+            loss = loss_info_holder[0]
+            if torch.isnan(loss) | torch.isinf(loss):
+                logger.warning(
+                    "LBFGS diverged, restoring pre-LBFGS model and stopping"
+                )
+                self.load_state_dict(safe_state)
+                break
+            steps_done = step
+            log_training(
+                step_offset + step,
+                list(loss_info_holder),
+                log_folder,
+                filename="train_loss.csv",
+            )
+            print_progress_bar(
+                step,
+                num_steps_lbfgs,
+                prefix=f"LBFGS Loss = {to_logable(loss):.4g} Step = {step} / {num_steps_lbfgs}",
+                suffix="Complete",
+                length=50,
+            )
+
+        return steps_done
 
     def compute_test_loss(
         self,
@@ -467,7 +680,7 @@ class FunctionalParametersEncoder(nn.Module):
         loss_weights=[1.0, 1.0, 1.0, 1.0],
     ):
         # Device set up
-        device_type = get_device_type()
+        device_type = get_device_type(enable_mps=(self.dtype != torch.float64))
         device = torch.device(device_type)
         if verbose:
             print("Device = ", device)
