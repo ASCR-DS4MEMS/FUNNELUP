@@ -66,3 +66,48 @@ def test_train_model():
         assert parameter.device.type == "cpu"
     # header + at least one logged test loss
     assert len(test_loss_lines) >= 2
+
+
+def test_compute_test_loss():
+    rng = np.random.default_rng(0)
+    stochastic_parameters = rng.uniform(0.0, 4.0, size=(200, 2))
+    feature_parameters = rng.uniform(-50.0, 50.0, size=(64, 1))
+    feature_parameters = torch.from_numpy(feature_parameters).float()
+    test_data_loader = torch.utils.data.DataLoader(
+        torch.utils.data.TensorDataset(feature_parameters),
+        batch_size=16,
+        shuffle=False,
+        drop_last=True,
+    )
+    torch.manual_seed(0)
+    model = FunctionalParametersEncoder(
+        data_dim=2,
+        latent_dim=1,
+        hidden_units=[8],
+        activation_name="tanh",
+        loss_fn=mse_loss,
+    )
+    sampler = StochasticParametersSamplerArray(stochastic_parameters)
+
+    test_losses = []
+    for _ in range(2):
+        torch.manual_seed(1)
+        test_loss = model.compute_test_loss(
+            test_data_loader=test_data_loader,
+            func_par_sampler=sampler,
+            batch_size_func_par=16,
+            loss_fn=mse_loss,
+            functional_rhs=NonLinearBurgers_RHS(),
+            verbose=False,
+            loss_weights=[0.0, 1.0],
+            enable_mps=False,
+            enable_cuda=False,
+        )
+        test_losses.append(test_loss)
+
+    # With GPU backends disabled, the model stays on the CPU
+    for parameter in model.parameters():
+        assert parameter.device.type == "cpu"
+    assert np.all(np.isfinite(test_losses[0]))
+    # Same seed on the CPU gives the same loss
+    assert test_losses[0] == test_losses[1]
