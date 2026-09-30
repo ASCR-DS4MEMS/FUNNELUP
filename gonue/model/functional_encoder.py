@@ -490,6 +490,8 @@ class FunctionalParametersEncoder(nn.Module):
                     num_steps=num_steps_test,
                     verbose=False,
                     loss_weights=loss_weights,
+                    enable_mps=enable_mps,
+                    enable_cuda=enable_cuda,
                 )
                 log_training(
                     current_step,
@@ -540,6 +542,8 @@ class FunctionalParametersEncoder(nn.Module):
                     num_steps=num_steps_test,
                     verbose=False,
                     loss_weights=loss_weights,
+                    enable_mps=enable_mps,
+                    enable_cuda=enable_cuda,
                 )
                 log_training(
                     total_steps + steps_done_lbfgs,
@@ -690,9 +694,14 @@ class FunctionalParametersEncoder(nn.Module):
         functional_rhs=None,
         verbose=True,
         loss_weights=[1.0, 1.0, 1.0, 1.0],
+        enable_mps: bool = True,
+        enable_cuda: bool = True,
     ):
         # Device set up
-        device_type = get_device_type(enable_mps=(self.dtype != torch.float64))
+        device_type = get_device_type(
+            enable_mps=(enable_mps and self.dtype != torch.float64),
+            enable_cuda=enable_cuda,
+        )
         device = torch.device(device_type)
         if verbose:
             print("Device = ", device)
