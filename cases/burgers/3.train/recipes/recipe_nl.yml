@@ -1,0 +1,25 @@
+# Features, split and closure come from the features step
+gen_features_recipe: ../1.gen_features/recipes/recipe_nl.yml
+models_path: models_nl
+
+# Architecture (current demo values, replaced by HPO later)
+latent_dim: 1
+hidden_units: [256]
+activation_name: tanh
+
+# Training loss: mse, moment_match or wass
+loss: mse
+loss_weights: [0.0, 10000.0]
+
+# Optimization
+num_epochs: 1000
+learning_rate: 1.0e-4
+batch_size_features: 256
+batch_size_stochastic_parameters: 256
+log_freq: 100
+save_freq: 1000
+seed_train: 42
+
+# CPU only by default, for reproducible runs
+enable_mps: false
+enable_cuda: false
