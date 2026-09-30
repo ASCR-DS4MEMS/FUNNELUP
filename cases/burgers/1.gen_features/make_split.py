@@ -96,7 +96,7 @@ def split_feature_parameters(inp, features: dict) -> dict:
     Behavior depends on the 'test_features_from' input in the recipe
     if = test_solves: train on n_feat and test on addition n_feat solve
     if = train_solves: train on n_feat and test on the same n_feat
-    
+
     Parameters
     ----------
     inp : basic_input
