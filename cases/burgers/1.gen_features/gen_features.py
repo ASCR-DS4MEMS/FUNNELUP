@@ -78,13 +78,19 @@ def main():
     stochastic_high = np.array(inp.stochastic_high)
 
     outputs = {"dx": simulator.L / (simulator.nx - 1)}
-    for split_name in ["train", "val"]:
+    for split_name in ["train", "test", "val"]:
         if split_name == "train":
             n_solves = inp.n_train_solves
             seed = inp.seed_train_solves
+        elif split_name == "test":
+            n_solves = inp.n_test_solves
+            seed = inp.seed_test_solves
         else:
             n_solves = inp.n_val_solves
             seed = inp.seed_val_solves
+        if n_solves == 0:
+            logger.info(f"No {split_name} solves requested, skip")
+            continue
         logger.info(f"Run {n_solves} {split_name} solves")
         rng = np.random.default_rng(seed)
         stochastic_parameters = rng.uniform(

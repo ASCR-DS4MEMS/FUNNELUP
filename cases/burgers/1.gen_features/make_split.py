@@ -58,10 +58,45 @@ def split_stochastic_parameters(inp) -> dict:
     return xi_sets
 
 
-def split_feature_parameters(inp, features: dict) -> dict:
-    """Split the features of the first n_feat training solves and add the
-    synthetic training features.
+def select_solve_features(features: dict, split_name: str, n_solves: int):
+    """
+    Handle failures in forward runs when assembling the ensemble of solved
 
+    Parameters
+    ----------
+    features : dict
+        Content of features.npz.
+    split_name : str
+        ``train``, ``test`` or ``val``.
+    n_solves : int
+        Number of successful solves to use.
+
+    Returns
+    -------
+    feature_parameters : np.ndarray
+        Features, shape (n_solves * n_per_sim, 1).
+    """
+    success = features[f"success_{split_name}_solves"]
+    successful_solves = np.flatnonzero(success)
+    assert successful_solves.shape[0] >= n_solves, (
+        f"only {successful_solves.shape[0]} successful {split_name} solves,"
+        f" need {n_solves}"
+    )
+    selected_solves = successful_solves[:n_solves]
+    solve_features = features[f"feature_parameters_{split_name}_solves"]
+    # One scalar feature (du/dx) per cell face
+    feature_parameters = solve_features[selected_solves].reshape(-1, 1)
+    return feature_parameters
+
+
+def split_feature_parameters(inp, features: dict) -> dict:
+    """Collect the train/test/val features and the synthetic training
+    features.
+
+    Behavior depends on the 'test_features_from' input in the recipe
+    if = test_solves: train on n_feat and test on addition n_feat solve
+    if = train_solves: train on n_feat and test on the same n_feat
+    
     Parameters
     ----------
     inp : basic_input
@@ -76,37 +111,40 @@ def split_feature_parameters(inp, features: dict) -> dict:
         ``feature_parameters_train_synthetic`` and ``feature_parameters_val``,
         each of shape (n_points, 1), and the failed-solve counts.
     """
-    success_train = features["success_train_solves"]
-    success_val = features["success_val_solves"]
-    successful_train_solves = np.flatnonzero(success_train)
-    assert (
-        successful_train_solves.shape[0] >= inp.n_feat
-    ), f"only {successful_train_solves.shape[0]} successful training solves"
-    selected_solves = successful_train_solves[: inp.n_feat]
-
-    # One scalar feature (du/dx) per cell face
-    solve_features = features["feature_parameters_train_solves"]
-    n_per_sim = solve_features.shape[1]
-    recorded = solve_features[selected_solves].reshape(-1, 1)
-    indices = split_indices(
-        n_samples=recorded.shape[0],
-        test_fraction=inp.feature_test_fraction,
-        val_fraction=0.0,
-        seed=inp.seed_feature_split,
+    feature_parameters_train = select_solve_features(
+        features, "train", inp.n_feat
     )
-    feature_parameters_train = recorded[indices["train"]]
-    feature_parameters_test = recorded[indices["test"]]
+    if inp.test_features_from == "test_solves":
+        feature_parameters_test = select_solve_features(
+            features, "test", inp.n_feat
+        )
+        solve_splits = ["train", "test", "val"]
+    elif inp.test_features_from == "train_solves":
+        # Test on the recorded (not augmented) train features; only
+        # meaningful if training also sees synthetic features
+        assert inp.n_feat_aug > 0, (
+            "test_features_from: train_solves requires n_feat_aug > 0, "
+            "otherwise the test features equal the training features"
+        )
+        feature_parameters_test = feature_parameters_train
+        solve_splits = ["train", "val"]
+    else:
+        raise ValueError(
+            f"Unknown test_features_from {inp.test_features_from}"
+        )
+    n_val_successful = int(np.sum(features["success_val_solves"]))
+    feature_parameters_val = select_solve_features(
+        features, "val", n_val_successful
+    )
 
     # Synthetic features for training only, appended at train time
+    n_per_sim = features["feature_parameters_train_solves"].shape[1]
     set_seed(inp.seed_augmentation)
     feature_parameters_train_synthetic = augment_features(
         feature_parameters_train,
         n_synthetic=inp.n_feat_aug * n_per_sim,
         noise_magnitude=inp.noise_magnitude,
     )
-
-    val_solve_features = features["feature_parameters_val_solves"]
-    feature_parameters_val = val_solve_features[success_val].reshape(-1, 1)
 
     feature_sets = {
         "feature_parameters_train": feature_parameters_train,
@@ -115,10 +153,11 @@ def split_feature_parameters(inp, features: dict) -> dict:
             feature_parameters_train_synthetic
         ),
         "feature_parameters_val": feature_parameters_val,
-        # Failed solves are excluded from the features, and reported here
-        "n_failed_train_solves": np.sum(~success_train),
-        "n_failed_val_solves": np.sum(~success_val),
     }
+    # Failed solves are excluded from the features, and reported here
+    for split_name in solve_splits:
+        success = features[f"success_{split_name}_solves"]
+        feature_sets[f"n_failed_{split_name}_solves"] = np.sum(~success)
     return feature_sets
 
 
@@ -128,7 +167,7 @@ def main():
 
     logger.info("Split xi")
     xi_sets = split_stochastic_parameters(inp)
-    logger.info(f"Split features of the first {inp.n_feat} training solves")
+    logger.info(f"Collect features of {inp.n_feat} train and test solves")
     feature_sets = split_feature_parameters(inp, features)
     outputs = {**xi_sets, **feature_sets}
     for name in outputs:
