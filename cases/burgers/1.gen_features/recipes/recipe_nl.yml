@@ -1,0 +1,14 @@
+# Closure: linear (Cs = w1 + w2) or nonlinear (Cs = w1 * w2)
+closure: nonlinear
+data_path: data_nl
+
+# Uncertain input xi = (w1, w2) ~ U(stochastic_low, stochastic_high)
+stochastic_low: [0.0, 0.0]
+stochastic_high: [4.0, 4.0]
+
+# Full-model solves used to collect features. The N_feat study uses the
+# first N_feat training solves; the validation solves are held out.
+n_train_solves: 200
+n_val_solves: 20
+seed_train_solves: 1
+seed_val_solves: 2
