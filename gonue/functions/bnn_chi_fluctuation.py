@@ -62,22 +62,22 @@ class BNN_CHI_Fluctuation(nn.Module):
 
     def forward(
         self,
-        functional_parameters: torch.Tensor,
-        input_parameters: torch.Tensor,
+        stochastic_parameters: torch.Tensor,
+        feature_parameters: torch.Tensor,
     ) -> torch.Tensor:
-        w = self.unstandardize(functional_parameters)
+        w = self.unstandardize(stochastic_parameters)
         mu = self.mu.to(w)
         with torch.no_grad():
-            chi_mean = self.rhs(mu.unsqueeze(0), input_parameters)  # (1, M)
-        return self.rhs(w, input_parameters) - chi_mean
+            chi_mean = self.rhs(mu.unsqueeze(0), feature_parameters)  # (1, M)
+        return self.rhs(w, feature_parameters) - chi_mean
 
     def simple_forward(
         self,
-        functional_parameters: torch.Tensor,
-        input_parameters: torch.Tensor,
+        stochastic_parameters: torch.Tensor,
+        feature_parameters: torch.Tensor,
     ) -> torch.Tensor:
-        w = self.unstandardize(functional_parameters)
+        w = self.unstandardize(stochastic_parameters)
         mu_rows = self.mu.to(w).expand_as(w)
         with torch.no_grad():
-            chi_mean = self.rhs.simple_forward(mu_rows, input_parameters)
-        return self.rhs.simple_forward(w, input_parameters) - chi_mean
+            chi_mean = self.rhs.simple_forward(mu_rows, feature_parameters)
+        return self.rhs.simple_forward(w, feature_parameters) - chi_mean

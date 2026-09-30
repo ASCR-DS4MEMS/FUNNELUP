@@ -1,7 +1,7 @@
 """
 BNN_CHI_ALE: BNN for chi_SFS with spatially-correlated aleatoric uncertainty.
 
-The functional parameter vector has 1523 dimensions with shared hidden weights:
+The stochastic parameter vector has 1523 dimensions with shared hidden weights:
 
     [w_hidden (1480) | w_mu_out (21) | w_sigma_out (21) | w_ale (1)]
 
@@ -68,7 +68,7 @@ class BNN_CHI_ALE(nn.Module):
         return cls(bnn_mu, bnn_sigma)
 
     def make_joint_posterior(self) -> torch.distributions.Distribution:
-        """Joint prior over the 1523-dim functional parameter vector.
+        """Joint prior over the 1523-dim stochastic parameter vector.
 
         Returns
         -------
@@ -110,63 +110,65 @@ class BNN_CHI_ALE(nn.Module):
 
     def forward(
         self,
-        functional_parameters: torch.Tensor,
-        input_parameters: torch.Tensor,
+        stochastic_parameters: torch.Tensor,
+        feature_parameters: torch.Tensor,
     ) -> torch.Tensor:
         """Batched evaluation: N parameter samples x M input points.
 
         Parameters
         ----------
-        functional_parameters:
+        stochastic_parameters:
             Shape (N, 1523).
-        input_parameters:
+        feature_parameters:
             Scaled inputs, shape (M, 10).
 
         Returns
         -------
         Physical chi_SFS predictions, shape (N, M).
         """
-        w_mu, w_sigma, w_ale = self._split(functional_parameters)
+        w_mu, w_sigma, w_ale = self._split(stochastic_parameters)
 
-        mu_scaled = self.bnn_mu.forward(w_mu, input_parameters)  # (N, M)
+        mu_scaled = self.bnn_mu.forward(w_mu, feature_parameters)  # (N, M)
         mu_phys = inv_scale_output_lrm_torch(
-            mu_scaled, input_parameters
+            mu_scaled, feature_parameters
         )  # (N, M)
 
-        sigma_raw = self.bnn_sigma.forward(w_sigma, input_parameters)  # (N, M)
+        # (N, M)
+        sigma_raw = self.bnn_sigma.forward(w_sigma, feature_parameters)
         sigma_phys = F.softplus(sigma_raw) / float(_OTPT_SCALE)  # (N, M)
 
         return mu_phys + w_ale.unsqueeze(1) * sigma_phys  # (N, M)
 
     def simple_forward(
         self,
-        functional_parameters: torch.Tensor,
-        input_parameters: torch.Tensor,
+        stochastic_parameters: torch.Tensor,
+        feature_parameters: torch.Tensor,
     ) -> torch.Tensor:
         """Paired evaluation: N parameter samples with N input points.
 
         Parameters
         ----------
-        functional_parameters:
+        stochastic_parameters:
             Shape (N, 1523).
-        input_parameters:
+        feature_parameters:
             Scaled inputs, shape (N, 10).
 
         Returns
         -------
         Physical chi_SFS predictions, shape (N,).
         """
-        w_mu, w_sigma, w_ale = self._split(functional_parameters)
+        w_mu, w_sigma, w_ale = self._split(stochastic_parameters)
 
-        mu_scaled = self.bnn_mu.simple_forward(w_mu, input_parameters)  # (N,)
+        # (N,)
+        mu_scaled = self.bnn_mu.simple_forward(w_mu, feature_parameters)
         mu_phys = inv_scale_output_lrm_torch(
-            mu_scaled.unsqueeze(0), input_parameters
+            mu_scaled.unsqueeze(0), feature_parameters
         ).squeeze(
             0
         )  # (N,)
 
         sigma_raw = self.bnn_sigma.simple_forward(
-            w_sigma, input_parameters
+            w_sigma, feature_parameters
         )  # (N,)
         sigma_phys = F.softplus(sigma_raw) / float(_OTPT_SCALE)  # (N,)
 

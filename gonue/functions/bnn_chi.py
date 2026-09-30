@@ -196,24 +196,24 @@ class BNN_CHI_Physical(nn.Module):
 
     def forward(
         self,
-        functional_parameters: torch.Tensor,
-        input_parameters: torch.Tensor,
+        stochastic_parameters: torch.Tensor,
+        feature_parameters: torch.Tensor,
     ) -> torch.Tensor:
         return inv_scale_output_lrm_torch(
-            self.bnn.forward(functional_parameters, input_parameters),
-            input_parameters,
+            self.bnn.forward(stochastic_parameters, feature_parameters),
+            feature_parameters,
         )
 
     def simple_forward(
         self,
-        functional_parameters: torch.Tensor,
-        input_parameters: torch.Tensor,
+        stochastic_parameters: torch.Tensor,
+        feature_parameters: torch.Tensor,
     ) -> torch.Tensor:
         scaled = self.bnn.simple_forward(
-            functional_parameters, input_parameters
+            stochastic_parameters, feature_parameters
         )
         return inv_scale_output_lrm_torch(
-            scaled.unsqueeze(0), input_parameters
+            scaled.unsqueeze(0), feature_parameters
         ).squeeze(0)
 
 
@@ -226,10 +226,10 @@ class BNN_CHI(nn.Module):
     """Epistemic BNN forward pass for chi_SFS (scaled space).
     Conversion to physical space happens separately
 
-    * ``forward(functional_parameters, input_parameters)``  -> (N, M) tensor
+    * ``forward(stochastic_parameters, feature_parameters)``  -> (N, M) tensor
       N weight samples × M input points.
 
-    * ``simple_forward(functional_parameters, input_parameters)`` -> (N,) tensor
+    * ``simple_forward(stochastic_parameters, feature_parameters)`` -> (N,) tensor
       paired evaluation, N = M.
 
     Parameters
@@ -415,46 +415,46 @@ class BNN_CHI(nn.Module):
 
     def forward(
         self,
-        functional_parameters: torch.Tensor,
-        input_parameters: torch.Tensor,
+        stochastic_parameters: torch.Tensor,
+        feature_parameters: torch.Tensor,
     ) -> torch.Tensor:
         """Batched BNN evaluation: N weight samples x M input points.
 
         Parameters
         ----------
-        functional_parameters:
+        stochastic_parameters:
             Weight vectors, shape (N, n_weights).
-        input_parameters:
+        feature_parameters:
             Scaled input features, shape (M, D_X).
 
         Returns
         -------
         Scaled predictions, shape (N, M, D_Y).
         """
-        N = functional_parameters.shape[0]
-        # transfor input_parameters : (M, D_X) -> (N, M, D_X)
-        x = input_parameters.unsqueeze(0).expand(N, -1, -1)
-        out = self._forward_batch(functional_parameters, x)  # (N, M, D_Y)
+        N = stochastic_parameters.shape[0]
+        # transfor feature_parameters : (M, D_X) -> (N, M, D_X)
+        x = feature_parameters.unsqueeze(0).expand(N, -1, -1)
+        out = self._forward_batch(stochastic_parameters, x)  # (N, M, D_Y)
         return out.squeeze(-1)  # (N, M)
 
     def simple_forward(
         self,
-        functional_parameters: torch.Tensor,
-        input_parameters: torch.Tensor,
+        stochastic_parameters: torch.Tensor,
+        feature_parameters: torch.Tensor,
     ) -> torch.Tensor:
         """Paired BNN evaluation: N weight samples with N input points (N == M).
 
         Parameters
         ----------
-        functional_parameters:
+        stochastic_parameters:
             Weight vectors, shape (N, n_weights).
-        input_parameters:
+        feature_parameters:
             Scaled input features, shape (N, D_X).
 
         Returns
         -------
         Scaled predictions, shape (N,).
         """
-        x = input_parameters.unsqueeze(1)  # (N, 1, D_X)
-        out = self._forward_batch(functional_parameters, x)  # (N, 1, D_Y)
+        x = feature_parameters.unsqueeze(1)  # (N, 1, D_X)
+        out = self._forward_batch(stochastic_parameters, x)  # (N, 1, D_Y)
         return out.squeeze(-1).squeeze(-1)  # (N,)
