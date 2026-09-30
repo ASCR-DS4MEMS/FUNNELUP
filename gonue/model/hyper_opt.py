@@ -8,7 +8,7 @@ stay fixed, set by the caller):
 * ``num_hidden``: integer in [1, 4]; the encoder hidden units start at
   ``start_units_hidden`` and decrease by a factor 2 at every layer
 * ``batch_size_input``: powers of 2 in [32, 2048]
-* ``batch_size_func_par``: powers of 2 in [32, 256]
+* ``batch_size_stochastic_parameters``: powers of 2 in [32, 256]
 * ``learning_rate``: log-uniform in [1e-4, 1e-2];
   ``learning_rate_end = learning_rate / 100``
 * ``use_lbfgs``: boolean; when True the LBFGS refinement stage runs for 100
@@ -44,8 +44,8 @@ def sample_hyperparameters(trial: optuna.Trial) -> dict:
         "batch_size_input": trial.suggest_categorical(
             "batch_size_input", [32, 64, 128, 256, 512, 1024, 2048]
         ),
-        "batch_size_func_par": trial.suggest_categorical(
-            "batch_size_func_par", [32, 64, 128, 256]
+        "batch_size_stochastic_parameters": trial.suggest_categorical(
+            "batch_size_stochastic_parameters", [32, 64, 128, 256]
         ),
         "learning_rate": learning_rate,
         "learning_rate_end": learning_rate / 100.0,
@@ -106,7 +106,9 @@ def make_objective(
             num_steps=num_steps,
             learning_rate=pars["learning_rate"],
             learning_rate_end=pars["learning_rate_end"],
-            batch_size_stochastic_parameters=pars["batch_size_func_par"],
+            batch_size_stochastic_parameters=pars[
+                "batch_size_stochastic_parameters"
+            ],
             functional_rhs=functional_rhs,
             stochastic_parameters_sampler=stochastic_parameters_sampler,
             test_data_loader=test_loader,
@@ -121,7 +123,9 @@ def make_objective(
         test_loss = model.compute_test_loss(
             test_data_loader=test_loader,
             stochastic_parameters_sampler=stochastic_parameters_sampler,
-            batch_size_stochastic_parameters=pars["batch_size_func_par"],
+            batch_size_stochastic_parameters=pars[
+                "batch_size_stochastic_parameters"
+            ],
             loss_fn=loss_fn,
             functional_rhs=functional_rhs,
             verbose=False,

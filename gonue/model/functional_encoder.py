@@ -452,7 +452,7 @@ class FunctionalParametersEncoder(nn.Module):
                         filename="train_loss.csv",
                     )
                     log_prefix = f"Loss = {to_logable(loss):.4g}"
-                    log_prefix += f" FP = {to_logable(loss_recons_stochastic_parameters)/to_logable(loss):.2f}"
+                    log_prefix += f" SP = {to_logable(loss_recons_stochastic_parameters)/to_logable(loss):.2f}"
                     log_prefix += f" O = {to_logable(loss_recons_out)/to_logable(loss):.2f}"
                     if self.loss_fn == moment_match_loss:
                         log_prefix += f" M1 = {to_logable(loss_mean)/to_logable(loss):.2f}"

@@ -25,7 +25,7 @@ def test_sample_hyperparameters_constraints():
         # decreasing by a factor 2 at every layer
         assert all(b == a // 2 for a, b in zip(hidden, hidden[1:]))
         assert pars["batch_size_input"] in POWERS_32_2048
-        assert pars["batch_size_func_par"] in POWERS_32_256
+        assert pars["batch_size_stochastic_parameters"] in POWERS_32_256
         assert 1e-4 <= pars["learning_rate"] <= 1e-2
         assert pars["learning_rate_end"] == pars["learning_rate"] / 100.0
         assert pars["use_lbfgs"] in {False, True}
