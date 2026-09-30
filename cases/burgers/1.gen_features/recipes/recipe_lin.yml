@@ -12,3 +12,22 @@ n_train_solves: 200
 n_val_solves: 20
 seed_train_solves: 1
 seed_val_solves: 2
+
+# xi pool, split train/test/val; the propagation ensembles A and B are the
+# first 2 * n_propagation_samples samples of xi_val
+n_xi_pool: 20000
+xi_test_fraction: 0.15
+xi_val_fraction: 0.15
+n_propagation_samples: 1000
+seed_xi: 3
+
+# Features of the first n_feat training solves, split train/test
+n_feat: 200
+feature_test_fraction: 0.15
+seed_feature_split: 4
+
+# Training-only augmentation: n_feat_aug * n_per_sim synthetic points, noise
+# U(-a, a) with a = noise_magnitude * range of the recorded train features
+n_feat_aug: 0
+noise_magnitude: 0.1
+seed_augmentation: 5
