@@ -7,10 +7,10 @@ from poly_embedding import make_posterior
 from prettyPlot.plotting import *
 from sklearn.model_selection import train_test_split
 
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerArray,
-)
 from gonue.functions.polynomial import Poly_RHS
+from gonue.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerArray,
+)
 from gonue.model.functional_encoder import FunctionalParametersEncoder
 from gonue.utils.torch_utils import load_model
 

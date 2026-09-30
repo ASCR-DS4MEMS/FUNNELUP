@@ -1,10 +1,10 @@
 import numpy as np
 import torch
 
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerArray,
-)
 from gonue.functions.polynomial import Poly_RHS
+from gonue.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerArray,
+)
 from gonue.model.functional_encoder import (
     FunctionalParametersEncoder,
     learning_rate_schedule,
@@ -25,7 +25,7 @@ def make_model(dtype):
 
 def make_sampler(dtype):
     posterior = np.random.uniform(low=-1.0, high=1.0, size=(200, 5))
-    return FunctionalParametersSamplerArray(posterior, dtype=dtype)
+    return StochasticParametersSamplerArray(posterior, dtype=dtype)
 
 
 def make_input_loader(dtype, num_data=256, batch_size=64):

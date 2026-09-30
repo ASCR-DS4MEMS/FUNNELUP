@@ -13,10 +13,10 @@ import numpy as np
 import torch
 from sklearn.model_selection import train_test_split
 
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerArray,
-)
 from gonue.functions.polynomial import Poly_RHS
+from gonue.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerArray,
+)
 from gonue.model.functional_encoder import FunctionalParametersEncoder
 
 DTYPE = torch.float64
@@ -61,7 +61,7 @@ def make_data_input_loader(batch_size=128):
 if __name__ == "__main__":
     data_dim = 5
     posterior = make_posterior(data_dim)
-    func_param_sampler = FunctionalParametersSamplerArray(
+    func_param_sampler = StochasticParametersSamplerArray(
         posterior, dtype=DTYPE
     )
     model = FunctionalParametersEncoder(

@@ -5,10 +5,10 @@ import torch
 from prettyPlot.plotting import *
 from sklearn.model_selection import train_test_split
 
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerArray,
-)
 from gonue.functions.polynomial import Poly_RHS
+from gonue.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerArray,
+)
 from gonue.model.functional_encoder import (
     FunctionalParametersEncoder,
     wass_loss,
@@ -66,7 +66,7 @@ def plot_functions():
 if __name__ == "__main__":
     data_dim = 5
     posterior = make_posterior(data_dim)
-    func_param_sampler = FunctionalParametersSamplerArray(posterior)
+    func_param_sampler = StochasticParametersSamplerArray(posterior)
     model = FunctionalParametersEncoder(
         data_dim=data_dim,
         latent_dim=1,

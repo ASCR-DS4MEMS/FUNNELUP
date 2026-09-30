@@ -22,8 +22,8 @@ from embedding import (
 
 from gonue.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical
 from gonue.functions.bnn_chi_fluctuation import BNN_CHI_Fluctuation
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerDistribution,
+from gonue.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerDistribution,
 )
 from gonue.model.hyper_opt import make_objective, run_study
 from gonue.model.loss import mse_loss
@@ -45,7 +45,7 @@ def main() -> None:
         ),
         reinterpreted_batch_ndims=1,
     )
-    func_par_sampler = FunctionalParametersSamplerDistribution(posterior_std)
+    func_par_sampler = StochasticParametersSamplerDistribution(posterior_std)
 
     ds = np.load(DATA_PATH)
     x = torch.from_numpy(ds["Xtrain"].astype(np.float32))[::10]  # (N, 10)

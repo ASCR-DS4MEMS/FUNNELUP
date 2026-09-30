@@ -15,8 +15,8 @@ from embedding import make_input_parameters, make_posterior
 from sklearn.model_selection import train_test_split
 
 from gonue.functions.burgers import NonLinearBurgers_RHS
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerArray,
+from gonue.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerArray,
 )
 from gonue.model.hyper_opt import make_objective, run_study
 from gonue.model.loss import mse_loss
@@ -34,7 +34,7 @@ LOG_ROOT = os.path.join(os.path.dirname(__file__), "hyper_opt")
 
 def main() -> None:
     posterior = make_posterior()
-    func_par_sampler = FunctionalParametersSamplerArray(posterior)
+    func_par_sampler = StochasticParametersSamplerArray(posterior)
 
     input_parameters = make_input_parameters()
     x_train, x_test = train_test_split(input_parameters, shuffle=True)

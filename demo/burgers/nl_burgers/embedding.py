@@ -8,8 +8,8 @@ from prettyPlot.progressBar import *
 from sklearn.model_selection import train_test_split
 
 from gonue.functions.burgers import NonLinearBurgers_RHS
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerArray,
+from gonue.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerArray,
 )
 from gonue.model.functional_encoder import (
     FunctionalParametersEncoder,
@@ -96,7 +96,7 @@ def make_data_input_loader(batch_size=128):
 
 if __name__ == "__main__":
     posterior = make_posterior()
-    func_param_sampler = FunctionalParametersSamplerArray(posterior)
+    func_param_sampler = StochasticParametersSamplerArray(posterior)
     model = FunctionalParametersEncoder(
         data_dim=posterior.shape[1],
         latent_dim=1,

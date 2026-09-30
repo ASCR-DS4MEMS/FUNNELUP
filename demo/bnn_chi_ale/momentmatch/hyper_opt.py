@@ -20,8 +20,8 @@ from embedding import (
 )
 
 from gonue.functions.bnn_chi_ale import BNN_CHI_ALE
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerDistribution,
+from gonue.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerDistribution,
 )
 from gonue.model.hyper_opt import make_objective, run_study
 from gonue.model.loss import moment_match_loss
@@ -36,7 +36,7 @@ LOG_ROOT = os.path.join(os.path.dirname(__file__), "hyper_opt")
 def main() -> None:
     bnn_ale = BNN_CHI_ALE.from_file(POSTERIOR_PATH)
     joint = bnn_ale.make_joint_posterior()
-    func_par_sampler = FunctionalParametersSamplerDistribution(joint)
+    func_par_sampler = StochasticParametersSamplerDistribution(joint)
 
     ds = np.load(DATA_PATH)
     x = torch.from_numpy(ds["Xtrain"].astype(np.float32))[::SUBSAMPLE]

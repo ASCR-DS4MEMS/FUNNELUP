@@ -9,8 +9,8 @@ from sklearn.model_selection import train_test_split
 from utils import make_model
 
 from gonue.functions.burgers import LinearBurgers_RHS, NonLinearBurgers_RHS
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerArray,
+from gonue.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerArray,
 )
 from gonue.model.functional_encoder import FunctionalParametersEncoder
 from gonue.utils.torch_utils import load_model

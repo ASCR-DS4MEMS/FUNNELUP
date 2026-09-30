@@ -8,12 +8,12 @@ from prettyPlot.plotting import *
 from sklearn.model_selection import train_test_split
 from utils import make_model
 
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerArray,
-)
 from gonue.functions.lorenz63 import LinearLorenz63_RHS, NonLinearLorenz63_RHS
 from gonue.functions.polynomial import Poly_RHS
 from gonue.functions.sa import SpalartAllmaras_RHS
+from gonue.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerArray,
+)
 from gonue.model.functional_encoder import FunctionalParametersEncoder
 from gonue.utils.torch_utils import load_model
 

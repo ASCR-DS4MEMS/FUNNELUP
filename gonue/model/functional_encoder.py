@@ -11,12 +11,12 @@ import torch.nn.functional as F
 from prettyPlot.progressBar import print_progress_bar
 
 from gonue import logger
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerArray,
-    FunctionalParametersSamplerDistribution,
-)
 from gonue.functions.polynomial import Poly_RHS
 from gonue.functions.sa import SpalartAllmaras_RHS
+from gonue.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerArray,
+    StochasticParametersSamplerDistribution,
+)
 from gonue.model.blocks import *
 from gonue.model.loss import *
 from gonue.utils.torch_utils import (
@@ -270,8 +270,8 @@ class FunctionalParametersEncoder(nn.Module):
         batch_size_functional_parameters: int = 128,
         functional_rhs: Poly_RHS | SpalartAllmaras_RHS | None = None,
         functional_parameters_sampler: (
-            FunctionalParametersSamplerArray
-            | FunctionalParametersSamplerDistribution
+            StochasticParametersSamplerArray
+            | StochasticParametersSamplerDistribution
             | None
         ) = None,
         test_data_loader: torch.utils.data.DataLoader | None = None,

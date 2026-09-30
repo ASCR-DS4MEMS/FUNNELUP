@@ -12,8 +12,8 @@ import torch
 from torch.utils.data import DataLoader, TensorDataset
 
 from gonue.functions.bnn_chi_ale import BNN_CHI_ALE
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerDistribution,
+from gonue.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerDistribution,
 )
 from gonue.model.functional_encoder import FunctionalParametersEncoder
 from gonue.model.loss import mse_loss
@@ -60,7 +60,7 @@ def main() -> None:
     print("Loading BNN_CHI_ALE ...")
     bnn_ale = BNN_CHI_ALE.from_file(POSTERIOR_PATH)
     joint = bnn_ale.make_joint_posterior()
-    func_par_sampler = FunctionalParametersSamplerDistribution(joint)
+    func_par_sampler = StochasticParametersSamplerDistribution(joint)
 
     print("Loading input features ...")
     ds = np.load(DATA_PATH)

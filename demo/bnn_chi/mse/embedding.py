@@ -17,8 +17,8 @@ import torch
 from torch.utils.data import DataLoader, TensorDataset
 
 from gonue.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerDistribution,
+from gonue.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerDistribution,
 )
 from gonue.model.functional_encoder import FunctionalParametersEncoder
 from gonue.model.loss import mse_loss
@@ -69,7 +69,7 @@ def main() -> None:
         torch.distributions.Normal(bnn.posterior_mu, bnn.posterior_sigma),
         reinterpreted_batch_ndims=1,
     )
-    func_par_sampler = FunctionalParametersSamplerDistribution(posterior)
+    func_par_sampler = StochasticParametersSamplerDistribution(posterior)
     bnn_physical = BNN_CHI_Physical(bnn)
 
     # ── load input features ────────────────────────────────────────────────────

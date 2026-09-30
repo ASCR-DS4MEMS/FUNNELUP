@@ -19,8 +19,8 @@ from embedding import (
 )
 
 from gonue.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerDistribution,
+from gonue.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerDistribution,
 )
 from gonue.model.hyper_opt import make_objective, run_study
 from gonue.model.loss import mse_loss
@@ -37,7 +37,7 @@ def main() -> None:
         torch.distributions.Normal(bnn.posterior_mu, bnn.posterior_sigma),
         reinterpreted_batch_ndims=1,
     )
-    func_par_sampler = FunctionalParametersSamplerDistribution(posterior)
+    func_par_sampler = StochasticParametersSamplerDistribution(posterior)
     functional_rhs = BNN_CHI_Physical(bnn)
 
     ds = np.load(DATA_PATH)
