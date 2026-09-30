@@ -20,6 +20,10 @@ log_freq: 100
 save_freq: 1000
 seed_train: 42
 
+# LBFGS refinement after Adamax (as many steps as num_epochs), on
+# lbfgs_num_data train features (null: all of them)
+lbfgs_num_data: null
+
 # CPU only by default, for reproducible runs
 enable_mps: false
 enable_cuda: false

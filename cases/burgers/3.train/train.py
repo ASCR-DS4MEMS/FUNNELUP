@@ -87,7 +87,11 @@ def main():
     test_sampler = StochasticParametersSamplerArray(split["xi_test"])
 
     log_folder = os.path.join(inp.models_path, f"N{inp_features.n_feat}")
-    os.makedirs(log_folder, exist_ok=True)
+    # Never mix checkpoints of two runs: remove or rename old runs first
+    assert not os.path.exists(
+        log_folder
+    ), f"{log_folder} exists, remove or rename it before training"
+    os.makedirs(log_folder)
     shutil.copy(sys.argv[1], os.path.join(log_folder, "recipe.yml"))
 
     set_seed(inp.seed_train)
@@ -116,6 +120,9 @@ def main():
         enable_cuda=inp.enable_cuda,
         loss_weights=inp.loss_weights,
         test_stochastic_parameters_sampler=test_sampler,
+        # LBFGS refinement always runs, with as many steps as epochs
+        num_steps_lbfgs=inp.num_epochs,
+        lbfgs_num_data=inp.lbfgs_num_data,
     )
     logger.info(f"Best model: {os.path.join(log_folder, 'model_best.pt')}")
 
