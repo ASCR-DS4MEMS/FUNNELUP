@@ -1,7 +1,14 @@
 import numpy as np
+import pytest
 from scipy.stats import wasserstein_distance
 
-from cases.common.metrics import coverage, loss_L, loss_Linf, w1_per_qoi
+from cases.common.metrics import (
+    coverage,
+    loss_L,
+    loss_Linf,
+    moment_errors,
+    w1_per_qoi,
+)
 
 
 def test_loss_L():
@@ -63,3 +70,37 @@ def test_w1_per_qoi():
     shift = np.array([0.5, 1.0, 2.0])
     w1 = w1_per_qoi(qoi_a, qoi_a + shift[None, :])
     assert np.allclose(w1, shift)
+
+
+def test_moment_errors():
+    # reference: mean [1, 10], std [1, 2] (population std)
+    qoi_reference = np.array([[0.0, 8.0], [2.0, 12.0]])
+    # compared: mean [2, 10], std [2, 1]
+    qoi_compared = np.array([[0.0, 9.0], [4.0, 11.0]])
+    errors = moment_errors(qoi_reference, qoi_compared)
+    assert np.allclose(errors["mean_error"], [1.0, 0.0])
+    assert np.allclose(errors["relative_mean_error"], [1.0, 0.0])
+    assert np.allclose(errors["std_error"], [1.0, 0.5])
+
+    # relative to a negative mean: |(-4) - (-2)| / |-4| = 0.5
+    errors = moment_errors(
+        np.array([[-5.0], [-3.0]]), np.array([[-3.0], [-1.0]])
+    )
+    assert np.allclose(errors["relative_mean_error"], [0.5])
+
+    errors = moment_errors(qoi_reference, qoi_reference)
+    assert np.all(errors["mean_error"] == 0.0)
+    assert np.all(errors["std_error"] == 0.0)
+
+    # point mass (collapsed input): std error is 1
+    point_mass = np.array([[1.0, 10.0]])
+    errors = moment_errors(qoi_reference, point_mass)
+    assert np.allclose(errors["std_error"], [1.0, 1.0])
+    assert np.allclose(errors["mean_error"], [0.0, 0.0])
+
+    # a reference QoI without spread cannot normalize the errors
+    with pytest.raises(AssertionError):
+        moment_errors(np.ones((3, 1)), np.ones((3, 1)))
+    # nor can a reference QoI with zero mean
+    with pytest.raises(AssertionError):
+        moment_errors(np.array([[-1.0], [1.0]]), np.ones((3, 1)))

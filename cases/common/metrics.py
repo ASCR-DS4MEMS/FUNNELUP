@@ -124,3 +124,46 @@ def w1_per_qoi(qoi_a: np.ndarray, qoi_b: np.ndarray) -> np.ndarray:
     for i_qoi in range(n_qoi):
         w1[i_qoi] = wasserstein_distance(qoi_a[:, i_qoi], qoi_b[:, i_qoi])
     return w1
+
+
+def moment_errors(qoi_reference: np.ndarray, qoi_compared: np.ndarray) -> dict:
+    """Errors in the mean and standard deviation of each QoI, normalized by
+    the standard deviation (and, for the mean, also by the mean) of the
+    reference ensemble.
+
+    Parameters
+    ----------
+    qoi_reference : np.ndarray
+        Reference ensemble (full model), shape (M_ref, n_qoi).
+    qoi_compared : np.ndarray
+        Compared ensemble, shape (M_cmp, n_qoi). A single sample (point mass)
+        is allowed.
+
+    Returns
+    -------
+    errors : dict
+        ``mean_error`` = |mean_ref - mean_cmp| / std_ref,
+        ``relative_mean_error`` = |mean_ref - mean_cmp| / |mean_ref| and
+        ``std_error`` = |std_ref - std_cmp| / std_ref, each of shape (n_qoi,).
+    """
+    assert qoi_reference.ndim == 2, "expected (M, n_qoi)"
+    assert qoi_compared.ndim == 2, "expected (M, n_qoi)"
+    assert qoi_reference.shape[1] == qoi_compared.shape[1], "different n_qoi"
+    assert np.all(np.isfinite(qoi_reference)), "non-finite qoi_reference"
+    assert np.all(np.isfinite(qoi_compared)), "non-finite qoi_compared"
+
+    # Population std (ddof=0), so that a point mass has std 0
+    std_reference = np.std(qoi_reference, axis=0)
+    std_compared = np.std(qoi_compared, axis=0)
+    assert np.all(std_reference > 0), "a reference QoI has zero spread"
+    mean_reference = np.mean(qoi_reference, axis=0)
+    assert np.all(mean_reference != 0), "a reference QoI has zero mean"
+    mean_difference = mean_reference - np.mean(qoi_compared, axis=0)
+    errors = {
+        "mean_error": np.abs(mean_difference) / std_reference,
+        "relative_mean_error": (
+            np.abs(mean_difference) / np.abs(mean_reference)
+        ),
+        "std_error": np.abs(std_reference - std_compared) / std_reference,
+    }
+    return errors
