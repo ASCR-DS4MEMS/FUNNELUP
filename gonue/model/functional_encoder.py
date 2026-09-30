@@ -228,19 +228,19 @@ class FunctionalParametersEncoder(nn.Module):
         model.eval()
         return model
 
-    def forward(self, functional_parameters: torch.Tensor) -> torch.Tensor:
+    def forward(self, stochastic_parameters: torch.Tensor) -> torch.Tensor:
         device = next(self.encoder.parameters()).device
-        functional_parameters_encoded = self.encoder(
-            functional_parameters.to(device=device, dtype=self.dtype)
+        stochastic_parameters_encoded = self.encoder(
+            stochastic_parameters.to(device=device, dtype=self.dtype)
         )
-        functional_parameters_decoded = self.decoder(
-            functional_parameters_encoded
+        stochastic_parameters_decoded = self.decoder(
+            stochastic_parameters_encoded
         )
-        return functional_parameters_decoded
+        return stochastic_parameters_decoded
 
     def step_fn(
         self,
-        input_par_batch,
+        batch_feature_parameters,
         func_par_sampler,
         batch_size_func_par,
         loss_fn,
@@ -249,13 +249,17 @@ class FunctionalParametersEncoder(nn.Module):
     ):
 
         device = next(self.parameters()).device
-        batch_func_par = func_par_sampler.sample(batch_size_func_par)
-        batch_func_par = batch_func_par.to(device=device, dtype=self.dtype)
-        pred_func_par = self(batch_func_par)
+        batch_stochastic_parameters = func_par_sampler.sample(
+            batch_size_func_par
+        )
+        batch_stochastic_parameters = batch_stochastic_parameters.to(
+            device=device, dtype=self.dtype
+        )
+        predicted_stochastic_parameters = self(batch_stochastic_parameters)
         loss_info = loss_fn(
-            input_par_batch.to(device=device, dtype=self.dtype),
-            batch_func_par,
-            pred_func_par,
+            batch_feature_parameters.to(device=device, dtype=self.dtype),
+            batch_stochastic_parameters,
+            predicted_stochastic_parameters,
             functional_rhs,
             loss_weights,
         )
@@ -356,8 +360,8 @@ class FunctionalParametersEncoder(nn.Module):
                 current_step = epoch * num_batch + (step + 1)
                 # Reinitialize grads
                 optimizer.zero_grad()
-                batch_input_parameters = batch[0]
-                batch_functional_parameters = (
+                batch_feature_parameters = batch[0]
+                batch_stochastic_parameters = (
                     functional_parameters_sampler.sample(
                         batch_size_functional_parameters
                     )
@@ -365,7 +369,7 @@ class FunctionalParametersEncoder(nn.Module):
                 # Compute loss
                 try:
                     loss_info = self.step_fn(
-                        input_par_batch=batch[0],
+                        batch_feature_parameters=batch[0],
                         func_par_sampler=functional_parameters_sampler,
                         batch_size_func_par=batch_size_functional_parameters,
                         loss_fn=self.loss_fn,
@@ -375,29 +379,35 @@ class FunctionalParametersEncoder(nn.Module):
 
                     if self.loss_fn == moment_match_loss:
                         loss = loss_info[0]
-                        loss_recons_func_par = loss_info[1]
+                        loss_recons_stochastic_parameters = loss_info[1]
                         loss_recons_out = loss_info[2]
                         loss_mean = loss_info[3]
                         loss_var = loss_info[4]
-                        unweighted_loss_recons_func_par = loss_info[5]
+                        unweighted_loss_recons_stochastic_parameters = (
+                            loss_info[5]
+                        )
                         unweighted_loss_recons_out = loss_info[6]
                         unweighted_loss_mean = loss_info[7]
                         unweighted_loss_var = loss_info[8]
 
                     elif self.loss_fn == wass_loss:
                         loss = loss_info[0]
-                        loss_recons_func_par = loss_info[1]
+                        loss_recons_stochastic_parameters = loss_info[1]
                         loss_recons_out = loss_info[2]
                         loss_wass = loss_info[3]
-                        unweighted_loss_recons_func_par = loss_info[4]
+                        unweighted_loss_recons_stochastic_parameters = (
+                            loss_info[4]
+                        )
                         unweighted_loss_recons_out = loss_info[5]
                         unweighted_loss_wass = loss_info[6]
 
                     elif self.loss_fn == mse_loss:
                         loss = loss_info[0]
-                        loss_recons_func_par = loss_info[1]
+                        loss_recons_stochastic_parameters = loss_info[1]
                         loss_recons_out = loss_info[2]
-                        unweighted_loss_recons_func_par = loss_info[3]
+                        unweighted_loss_recons_stochastic_parameters = (
+                            loss_info[3]
+                        )
                         unweighted_loss_recons_out = loss_info[4]
 
                     # Do backprop and optimizer step
@@ -442,7 +452,7 @@ class FunctionalParametersEncoder(nn.Module):
                         filename="train_loss.csv",
                     )
                     log_prefix = f"Loss = {to_logable(loss):.4g}"
-                    log_prefix += f" FP = {to_logable(loss_recons_func_par)/to_logable(loss):.2f}"
+                    log_prefix += f" FP = {to_logable(loss_recons_stochastic_parameters)/to_logable(loss):.2f}"
                     log_prefix += f" O = {to_logable(loss_recons_out)/to_logable(loss):.2f}"
                     if self.loss_fn == moment_match_loss:
                         log_prefix += f" M1 = {to_logable(loss_mean)/to_logable(loss):.2f}"
@@ -593,14 +603,16 @@ class FunctionalParametersEncoder(nn.Module):
             num_collected += batch[0].shape[0]
             if lbfgs_num_data is not None and num_collected >= lbfgs_num_data:
                 break
-        input_par = torch.cat(input_batches, dim=0)
+        feature_parameters = torch.cat(input_batches, dim=0)
         if lbfgs_num_data is not None:
-            input_par = input_par[:lbfgs_num_data]
-        input_par = input_par.to(device=device, dtype=self.dtype)
-        logger.info(f"\tLBFGS uses {input_par.shape[0]} data entries")
+            feature_parameters = feature_parameters[:lbfgs_num_data]
+        feature_parameters = feature_parameters.to(
+            device=device, dtype=self.dtype
+        )
+        logger.info(f"\tLBFGS uses {feature_parameters.shape[0]} data entries")
 
         # Freeze the functional parameter samples
-        batch_func_par = functional_parameters_sampler.sample(
+        batch_stochastic_parameters = functional_parameters_sampler.sample(
             batch_size_functional_parameters
         ).to(device=device, dtype=self.dtype)
 
@@ -626,11 +638,11 @@ class FunctionalParametersEncoder(nn.Module):
 
         def closure():
             optimizer.zero_grad()
-            pred_func_par = self(batch_func_par)
+            predicted_stochastic_parameters = self(batch_stochastic_parameters)
             loss_info = self.loss_fn(
-                input_par,
-                batch_func_par,
-                pred_func_par,
+                feature_parameters,
+                batch_stochastic_parameters,
+                predicted_stochastic_parameters,
                 functional_rhs,
                 loss_weights,
             )
@@ -694,12 +706,12 @@ class FunctionalParametersEncoder(nn.Module):
             total_steps = num_batch_test
 
         loss_ave = 0
-        loss_recons_func_par_ave = 0
+        loss_recons_stochastic_parameters_ave = 0
         loss_recons_out_ave = 0
         loss_mean_ave = 0
         loss_var_ave = 0
         loss_wass_ave = 0
-        u_loss_recons_func_par_ave = 0
+        u_loss_recons_stochastic_parameters_ave = 0
         u_loss_recons_out_ave = 0
         u_loss_mean_ave = 0
         u_loss_var_ave = 0
@@ -709,7 +721,7 @@ class FunctionalParametersEncoder(nn.Module):
             for step, batch in enumerate(test_data_loader):
                 current_step = step + 1
                 loss_info = self.step_fn(
-                    input_par_batch=batch[0],
+                    batch_feature_parameters=batch[0],
                     func_par_sampler=func_par_sampler,
                     batch_size_func_par=batch_size_func_par,
                     loss_fn=loss_fn,
@@ -718,26 +730,29 @@ class FunctionalParametersEncoder(nn.Module):
                 )
                 if self.loss_fn == moment_match_loss:
                     loss = loss_info[0]
-                    loss_recons_func_par = loss_info[1]
+                    loss_recons_stochastic_parameters = loss_info[1]
                     loss_recons_out = loss_info[2]
                     loss_mean = loss_info[3]
                     loss_var = loss_info[4]
-                    unweighted_loss_recons_func_par = loss_info[5]
+                    unweighted_loss_recons_stochastic_parameters = loss_info[5]
                     unweighted_loss_recons_out = loss_info[6]
                     unweighted_loss_mean = loss_info[7]
                     unweighted_loss_var = loss_info[8]
 
                     loss_ave += to_logable(loss) * batch[0].shape[0]
-                    loss_recons_func_par_ave += (
-                        to_logable(loss_recons_func_par) * batch[0].shape[0]
+                    loss_recons_stochastic_parameters_ave += (
+                        to_logable(loss_recons_stochastic_parameters)
+                        * batch[0].shape[0]
                     )
                     loss_recons_out_ave += (
                         to_logable(loss_recons_out) * batch[0].shape[0]
                     )
                     loss_mean_ave += to_logable(loss_mean) * batch[0].shape[0]
                     loss_var_ave += to_logable(loss_var) * batch[0].shape[0]
-                    u_loss_recons_func_par_ave += (
-                        to_logable(unweighted_loss_recons_func_par)
+                    u_loss_recons_stochastic_parameters_ave += (
+                        to_logable(
+                            unweighted_loss_recons_stochastic_parameters
+                        )
                         * batch[0].shape[0]
                     )
                     u_loss_recons_out_ave += (
@@ -753,23 +768,26 @@ class FunctionalParametersEncoder(nn.Module):
 
                 elif self.loss_fn == wass_loss:
                     loss = loss_info[0]
-                    loss_recons_func_par = loss_info[1]
+                    loss_recons_stochastic_parameters = loss_info[1]
                     loss_recons_out = loss_info[2]
                     loss_wass = loss_info[3]
-                    unweighted_loss_recons_func_par = loss_info[4]
+                    unweighted_loss_recons_stochastic_parameters = loss_info[4]
                     unweighted_loss_recons_out = loss_info[5]
                     unweighted_loss_wass = loss_info[6]
 
                     loss_ave += to_logable(loss) * batch[0].shape[0]
-                    loss_recons_func_par_ave += (
-                        to_logable(loss_recons_func_par) * batch[0].shape[0]
+                    loss_recons_stochastic_parameters_ave += (
+                        to_logable(loss_recons_stochastic_parameters)
+                        * batch[0].shape[0]
                     )
                     loss_recons_out_ave += (
                         to_logable(loss_recons_out) * batch[0].shape[0]
                     )
                     loss_wass_ave += to_logable(loss_wass) * batch[0].shape[0]
-                    u_loss_recons_func_par_ave += (
-                        to_logable(unweighted_loss_recons_func_par)
+                    u_loss_recons_stochastic_parameters_ave += (
+                        to_logable(
+                            unweighted_loss_recons_stochastic_parameters
+                        )
                         * batch[0].shape[0]
                     )
                     u_loss_recons_out_ave += (
@@ -781,20 +799,23 @@ class FunctionalParametersEncoder(nn.Module):
                     )
                 elif self.loss_fn == mse_loss:
                     loss = loss_info[0]
-                    loss_recons_func_par = loss_info[1]
+                    loss_recons_stochastic_parameters = loss_info[1]
                     loss_recons_out = loss_info[2]
-                    unweighted_loss_recons_func_par = loss_info[3]
+                    unweighted_loss_recons_stochastic_parameters = loss_info[3]
                     unweighted_loss_recons_out = loss_info[4]
 
                     loss_ave += to_logable(loss) * batch[0].shape[0]
-                    loss_recons_func_par_ave += (
-                        to_logable(loss_recons_func_par) * batch[0].shape[0]
+                    loss_recons_stochastic_parameters_ave += (
+                        to_logable(loss_recons_stochastic_parameters)
+                        * batch[0].shape[0]
                     )
                     loss_recons_out_ave += (
                         to_logable(loss_recons_out) * batch[0].shape[0]
                     )
-                    u_loss_recons_func_par_ave += (
-                        to_logable(unweighted_loss_recons_func_par)
+                    u_loss_recons_stochastic_parameters_ave += (
+                        to_logable(
+                            unweighted_loss_recons_stochastic_parameters
+                        )
                         * batch[0].shape[0]
                     )
                     u_loss_recons_out_ave += (
@@ -808,52 +829,52 @@ class FunctionalParametersEncoder(nn.Module):
 
         if self.loss_fn == moment_match_loss:
             loss_ave /= num_el
-            loss_recons_func_par_ave /= num_el
+            loss_recons_stochastic_parameters_ave /= num_el
             loss_recons_out_ave /= num_el
             loss_mean_ave /= num_el
             loss_var_ave /= num_el
-            u_loss_recons_func_par_ave /= num_el
+            u_loss_recons_stochastic_parameters_ave /= num_el
             u_loss_recons_out_ave /= num_el
             u_loss_mean_ave /= num_el
             u_loss_var_ave /= num_el
             return (
                 loss_ave,
-                loss_recons_func_par_ave,
+                loss_recons_stochastic_parameters_ave,
                 loss_recons_out_ave,
                 loss_mean_ave,
                 loss_var_ave,
-                u_loss_recons_func_par_ave,
+                u_loss_recons_stochastic_parameters_ave,
                 u_loss_recons_out_ave,
                 u_loss_mean_ave,
                 u_loss_var_ave,
             )
         elif self.loss_fn == wass_loss:
             loss_ave /= num_el
-            loss_recons_func_par_ave /= num_el
+            loss_recons_stochastic_parameters_ave /= num_el
             loss_recons_out_ave /= num_el
             loss_wass_ave /= num_el
-            u_loss_recons_func_par_ave /= num_el
+            u_loss_recons_stochastic_parameters_ave /= num_el
             u_loss_recons_out_ave /= num_el
             u_loss_wass_ave /= num_el
             return (
                 loss_ave,
-                loss_recons_func_par_ave,
+                loss_recons_stochastic_parameters_ave,
                 loss_recons_out_ave,
                 loss_wass_ave,
-                u_loss_recons_func_par_ave,
+                u_loss_recons_stochastic_parameters_ave,
                 u_loss_recons_out_ave,
                 u_loss_wass_ave,
             )
         elif self.loss_fn == mse_loss:
             loss_ave /= num_el
-            loss_recons_func_par_ave /= num_el
+            loss_recons_stochastic_parameters_ave /= num_el
             loss_recons_out_ave /= num_el
-            u_loss_recons_func_par_ave /= num_el
+            u_loss_recons_stochastic_parameters_ave /= num_el
             u_loss_recons_out_ave /= num_el
             return (
                 loss_ave,
-                loss_recons_func_par_ave,
+                loss_recons_stochastic_parameters_ave,
                 loss_recons_out_ave,
-                u_loss_recons_func_par_ave,
+                u_loss_recons_stochastic_parameters_ave,
                 u_loss_recons_out_ave,
             )

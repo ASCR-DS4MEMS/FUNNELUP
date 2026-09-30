@@ -22,15 +22,21 @@ def _mae(output, target):
 
 
 def moment_match_loss(
-    input_par_batch,
-    batch_func_par,
-    pred_func_par,
+    batch_feature_parameters,
+    batch_stochastic_parameters,
+    predicted_stochastic_parameters,
     functional_rhs,
     weights=[1.0, 1.0, 1.0, 1.0],
 ):
-    recons_par = _mse(batch_func_par, pred_func_par)
-    func_true = functional_rhs(batch_func_par, input_par_batch)
-    func_pred = functional_rhs(pred_func_par, input_par_batch)
+    recons_par = _mse(
+        batch_stochastic_parameters, predicted_stochastic_parameters
+    )
+    func_true = functional_rhs(
+        batch_stochastic_parameters, batch_feature_parameters
+    )
+    func_pred = functional_rhs(
+        predicted_stochastic_parameters, batch_feature_parameters
+    )
     recons_out = _mse(func_true, func_pred)
     recons_mom1 = _mse(
         torch.mean(func_true, dim=0), torch.mean(func_pred, dim=0)
@@ -59,15 +65,21 @@ def moment_match_loss(
 
 
 def wass_loss(
-    input_par_batch,
-    batch_func_par,
-    pred_func_par,
+    batch_feature_parameters,
+    batch_stochastic_parameters,
+    predicted_stochastic_parameters,
     functional_rhs,
     weights=[1.0, 1.0, 1.0],
 ):
-    recons_par = _mse(batch_func_par, pred_func_par)
-    func_true = functional_rhs(batch_func_par, input_par_batch)
-    func_pred = functional_rhs(pred_func_par, input_par_batch)
+    recons_par = _mse(
+        batch_stochastic_parameters, predicted_stochastic_parameters
+    )
+    func_true = functional_rhs(
+        batch_stochastic_parameters, batch_feature_parameters
+    )
+    func_pred = functional_rhs(
+        predicted_stochastic_parameters, batch_feature_parameters
+    )
     recons_out = _mse(func_true, func_pred)
 
     pred_sorted, _ = torch.sort(func_pred, dim=0)
@@ -91,15 +103,21 @@ def wass_loss(
 
 
 def mse_loss(
-    input_par_batch,
-    batch_func_par,
-    pred_func_par,
+    batch_feature_parameters,
+    batch_stochastic_parameters,
+    predicted_stochastic_parameters,
     functional_rhs,
     weights=[0.0, 1.0],
 ):
-    recons_par = _mse(batch_func_par, pred_func_par)
-    func_true = functional_rhs(batch_func_par, input_par_batch)
-    func_pred = functional_rhs(pred_func_par, input_par_batch)
+    recons_par = _mse(
+        batch_stochastic_parameters, predicted_stochastic_parameters
+    )
+    func_true = functional_rhs(
+        batch_stochastic_parameters, batch_feature_parameters
+    )
+    func_pred = functional_rhs(
+        predicted_stochastic_parameters, batch_feature_parameters
+    )
     recons_out = _mse(func_true, func_pred)
 
     loss = recons_par * weights[0] + recons_out * weights[1]
