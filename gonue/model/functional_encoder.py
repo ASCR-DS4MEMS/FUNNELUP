@@ -342,6 +342,8 @@ class FunctionalParametersEncoder(nn.Module):
         )
         num_batch = len(train_data_loader)
         self.train()
+        # Lowest test loss so far; its model is saved as model_best.pt
+        best_test_loss = np.inf
 
         prepare_log(log_folder, self.loss_fn)
         if num_steps is not None:
@@ -511,6 +513,14 @@ class FunctionalParametersEncoder(nn.Module):
                     log_folder,
                     filename="test_loss.csv",
                 )
+                if test_loss[0] < best_test_loss:
+                    best_test_loss = test_loss[0]
+                    save_model(
+                        model=self,
+                        log_folder=log_folder,
+                        suffix_bypass="best",
+                        save_model_attributes=False,
+                    )
                 self.train()
             else:
                 test_loss = None
@@ -563,6 +573,14 @@ class FunctionalParametersEncoder(nn.Module):
                     log_folder,
                     filename="test_loss.csv",
                 )
+                if test_loss[0] < best_test_loss:
+                    best_test_loss = test_loss[0]
+                    save_model(
+                        model=self,
+                        log_folder=log_folder,
+                        suffix_bypass="best",
+                        save_model_attributes=False,
+                    )
 
         save_model(
             step=total_steps,

@@ -10,6 +10,7 @@ from gonue.functions.stochastic_parameters_sampler import (
 )
 from gonue.model.functional_encoder import FunctionalParametersEncoder
 from gonue.model.loss import mse_loss
+from gonue.utils.torch_utils import load_model
 
 
 def test_train_model():
@@ -115,6 +116,69 @@ def test_train_model():
     assert (
         log_same_test_train_xi["test"] != log_different_test_train_xi["test"]
     )
+
+    # model_best.pt holds the model with the lowest logged test loss. A test
+    # sampler with a single xi makes the test loss deterministic, and the
+    # large learning rate makes the lowest test loss occur before the last
+    # epoch
+    single_xi_sampler = StochasticParametersSamplerArray(
+        held_out_stochastic_parameters[:1]
+    )
+    torch.manual_seed(0)
+    model = FunctionalParametersEncoder(
+        data_dim=2,
+        latent_dim=1,
+        hidden_units=[8],
+        activation_name="tanh",
+        loss_fn=mse_loss,
+    )
+    with tempfile.TemporaryDirectory() as log_folder:
+        model.train_model(
+            train_data_loader=train_data_loader,
+            num_epochs=3,
+            learning_rate=1.0,
+            batch_size_stochastic_parameters=16,
+            functional_rhs=NonLinearBurgers_RHS(),
+            stochastic_parameters_sampler=StochasticParametersSamplerArray(
+                stochastic_parameters
+            ),
+            test_data_loader=test_data_loader,
+            log_folder=log_folder,
+            log_freq=1,
+            save_freq=10**9,
+            enable_mps=False,
+            enable_cuda=False,
+            loss_weights=[0.0, 1.0],
+            test_stochastic_parameters_sampler=single_xi_sampler,
+        )
+        logged_test_loss = np.loadtxt(
+            os.path.join(log_folder, "test_loss.csv"),
+            delimiter=";",
+            skiprows=1,
+        )
+        best_model = load_model(
+            FunctionalParametersEncoder(
+                data_dim=2,
+                latent_dim=1,
+                hidden_units=[8],
+                activation_name="tanh",
+                loss_fn=mse_loss,
+            ),
+            os.path.join(log_folder, "model_best.pt"),
+        )
+    best_test_loss = best_model.compute_test_loss(
+        test_data_loader=test_data_loader,
+        stochastic_parameters_sampler=single_xi_sampler,
+        batch_size_stochastic_parameters=16,
+        loss_fn=mse_loss,
+        functional_rhs=NonLinearBurgers_RHS(),
+        verbose=False,
+        loss_weights=[0.0, 1.0],
+        enable_mps=False,
+        enable_cuda=False,
+    )
+    assert np.argmin(logged_test_loss[:, 1]) < logged_test_loss.shape[0] - 1
+    assert np.isclose(best_test_loss[0], np.amin(logged_test_loss[:, 1]))
 
 
 def test_compute_test_loss():
