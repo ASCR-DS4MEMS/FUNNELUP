@@ -48,7 +48,7 @@ def main() -> None:
         loss_fn=mse_loss,
         loss_weights=LOSS_WEIGHTS,
         functional_rhs=bnn_ale,
-        functional_parameters_sampler=func_par_sampler,
+        stochastic_parameters_sampler=func_par_sampler,
         x_train=x[:n_train],
         x_test=x[n_train:][:N_TEST_MAX],
         num_epochs=NUM_EPOCHS,

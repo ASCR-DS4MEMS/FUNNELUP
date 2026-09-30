@@ -46,9 +46,9 @@ def test_train_model():
             num_epochs=1,
             num_steps=5,
             learning_rate=1e-3,
-            batch_size_functional_parameters=16,
+            batch_size_stochastic_parameters=16,
             functional_rhs=NonLinearBurgers_RHS(),
-            functional_parameters_sampler=StochasticParametersSamplerArray(
+            stochastic_parameters_sampler=StochasticParametersSamplerArray(
                 stochastic_parameters
             ),
             test_data_loader=test_data_loader,
@@ -94,8 +94,8 @@ def test_compute_test_loss():
         torch.manual_seed(1)
         test_loss = model.compute_test_loss(
             test_data_loader=test_data_loader,
-            func_par_sampler=sampler,
-            batch_size_func_par=16,
+            stochastic_parameters_sampler=sampler,
+            batch_size_stochastic_parameters=16,
             loss_fn=mse_loss,
             functional_rhs=NonLinearBurgers_RHS(),
             verbose=False,

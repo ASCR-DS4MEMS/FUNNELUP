@@ -241,16 +241,16 @@ class FunctionalParametersEncoder(nn.Module):
     def step_fn(
         self,
         batch_feature_parameters,
-        func_par_sampler,
-        batch_size_func_par,
+        stochastic_parameters_sampler,
+        batch_size_stochastic_parameters,
         loss_fn,
         functional_rhs: Poly_RHS | SpalartAllmaras_RHS | None = None,
         loss_weights=list[float],
     ):
 
         device = next(self.parameters()).device
-        batch_stochastic_parameters = func_par_sampler.sample(
-            batch_size_func_par
+        batch_stochastic_parameters = stochastic_parameters_sampler.sample(
+            batch_size_stochastic_parameters
         )
         batch_stochastic_parameters = batch_stochastic_parameters.to(
             device=device, dtype=self.dtype
@@ -271,9 +271,9 @@ class FunctionalParametersEncoder(nn.Module):
         num_epochs: int,
         learning_rate: float,
         learning_rate_end: float | None = None,
-        batch_size_functional_parameters: int = 128,
+        batch_size_stochastic_parameters: int = 128,
         functional_rhs: Poly_RHS | SpalartAllmaras_RHS | None = None,
-        functional_parameters_sampler: (
+        stochastic_parameters_sampler: (
             StochasticParametersSamplerArray
             | StochasticParametersSamplerDistribution
             | None
@@ -362,16 +362,16 @@ class FunctionalParametersEncoder(nn.Module):
                 optimizer.zero_grad()
                 batch_feature_parameters = batch[0]
                 batch_stochastic_parameters = (
-                    functional_parameters_sampler.sample(
-                        batch_size_functional_parameters
+                    stochastic_parameters_sampler.sample(
+                        batch_size_stochastic_parameters
                     )
                 )
                 # Compute loss
                 try:
                     loss_info = self.step_fn(
                         batch_feature_parameters=batch[0],
-                        func_par_sampler=functional_parameters_sampler,
-                        batch_size_func_par=batch_size_functional_parameters,
+                        stochastic_parameters_sampler=stochastic_parameters_sampler,
+                        batch_size_stochastic_parameters=batch_size_stochastic_parameters,
                         loss_fn=self.loss_fn,
                         functional_rhs=functional_rhs,
                         loss_weights=loss_weights,
@@ -483,8 +483,8 @@ class FunctionalParametersEncoder(nn.Module):
             if test_data_loader is not None:
                 test_loss = self.compute_test_loss(
                     test_data_loader=test_data_loader,
-                    func_par_sampler=functional_parameters_sampler,
-                    batch_size_func_par=batch_size_functional_parameters,
+                    stochastic_parameters_sampler=stochastic_parameters_sampler,
+                    batch_size_stochastic_parameters=batch_size_stochastic_parameters,
                     loss_fn=self.loss_fn,
                     functional_rhs=functional_rhs,
                     num_steps=num_steps_test,
@@ -514,8 +514,8 @@ class FunctionalParametersEncoder(nn.Module):
             try:
                 steps_done_lbfgs = self._train_lbfgs_stage(
                     train_data_loader=train_data_loader,
-                    functional_parameters_sampler=functional_parameters_sampler,
-                    batch_size_functional_parameters=batch_size_functional_parameters,
+                    stochastic_parameters_sampler=stochastic_parameters_sampler,
+                    batch_size_stochastic_parameters=batch_size_stochastic_parameters,
                     functional_rhs=functional_rhs,
                     num_steps_lbfgs=num_steps_lbfgs,
                     lbfgs_num_data=lbfgs_num_data,
@@ -535,8 +535,8 @@ class FunctionalParametersEncoder(nn.Module):
             if test_data_loader is not None:
                 test_loss = self.compute_test_loss(
                     test_data_loader=test_data_loader,
-                    func_par_sampler=functional_parameters_sampler,
-                    batch_size_func_par=batch_size_functional_parameters,
+                    stochastic_parameters_sampler=stochastic_parameters_sampler,
+                    batch_size_stochastic_parameters=batch_size_stochastic_parameters,
                     loss_fn=self.loss_fn,
                     functional_rhs=functional_rhs,
                     num_steps=num_steps_test,
@@ -563,8 +563,8 @@ class FunctionalParametersEncoder(nn.Module):
     def _train_lbfgs_stage(
         self,
         train_data_loader: torch.utils.data.DataLoader,
-        functional_parameters_sampler,
-        batch_size_functional_parameters: int,
+        stochastic_parameters_sampler,
+        batch_size_stochastic_parameters: int,
         functional_rhs,
         num_steps_lbfgs: int,
         lbfgs_num_data: int | None,
@@ -616,8 +616,8 @@ class FunctionalParametersEncoder(nn.Module):
         logger.info(f"\tLBFGS uses {feature_parameters.shape[0]} data entries")
 
         # Freeze the functional parameter samples
-        batch_stochastic_parameters = functional_parameters_sampler.sample(
-            batch_size_functional_parameters
+        batch_stochastic_parameters = stochastic_parameters_sampler.sample(
+            batch_size_stochastic_parameters
         ).to(device=device, dtype=self.dtype)
 
         # Checkpoint so a diverging LBFGS cannot lose the first-stage result
@@ -688,8 +688,8 @@ class FunctionalParametersEncoder(nn.Module):
         self,
         test_data_loader: torch.utils.data.DataLoader,
         num_steps: int | None = None,
-        func_par_sampler=None,
-        batch_size_func_par=None,
+        stochastic_parameters_sampler=None,
+        batch_size_stochastic_parameters=None,
         loss_fn=None,
         functional_rhs=None,
         verbose=True,
@@ -731,8 +731,8 @@ class FunctionalParametersEncoder(nn.Module):
                 current_step = step + 1
                 loss_info = self.step_fn(
                     batch_feature_parameters=batch[0],
-                    func_par_sampler=func_par_sampler,
-                    batch_size_func_par=batch_size_func_par,
+                    stochastic_parameters_sampler=stochastic_parameters_sampler,
+                    batch_size_stochastic_parameters=batch_size_stochastic_parameters,
                     loss_fn=loss_fn,
                     functional_rhs=functional_rhs,
                     loss_weights=loss_weights,

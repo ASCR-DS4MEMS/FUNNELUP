@@ -45,7 +45,7 @@ def main() -> None:
         loss_fn=mse_loss,
         loss_weights=LOSS_WEIGHTS,
         functional_rhs=LinearLorenz63_RHS(),
-        functional_parameters_sampler=func_par_sampler,
+        stochastic_parameters_sampler=func_par_sampler,
         x_train=torch.from_numpy(x_train).float(),
         x_test=torch.from_numpy(x_test).float(),
         num_epochs=1,  # ignored: NUM_STEPS caps the training length
