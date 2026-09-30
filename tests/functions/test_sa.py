@@ -8,14 +8,14 @@ def test_simple_sa():
 
     safunc = SpalartAllmaras_RHS(Re_tau_round=5200)
 
-    input_parameters = torch.from_numpy(
+    feature_parameters = torch.from_numpy(
         np.random.uniform(low=-10, high=10, size=(42, 6))
     )
-    function_parameters = torch.from_numpy(
+    stochastic_parameters = torch.from_numpy(
         np.random.uniform(low=-10, high=10, size=(42, 5))
     )
 
-    output = safunc.simple_forward(function_parameters, input_parameters)
+    output = safunc.simple_forward(stochastic_parameters, feature_parameters)
     assert output.shape == (42,)
 
 
@@ -31,22 +31,22 @@ def test_batched_sa():
     M = 3
     N = 2
 
-    function_parameters = torch.from_numpy(
+    stochastic_parameters = torch.from_numpy(
         np.random.uniform(low=-10, high=10, size=(N, 5))
     )
-    input_parameters = torch.from_numpy(
+    feature_parameters = torch.from_numpy(
         np.random.uniform(low=-10, high=10, size=(M, 6))
     )
 
-    output = safunc.forward(function_parameters, input_parameters)
+    output = safunc.forward(stochastic_parameters, feature_parameters)
 
     assert output.shape == (N, M)
 
     output1 = safunc.simple_forward(
-        function_parameters[0, :][None, :].repeat([M, 1]), input_parameters
+        stochastic_parameters[0, :][None, :].repeat([M, 1]), feature_parameters
     )
     output2 = safunc.simple_forward(
-        function_parameters[1, :][None, :].repeat([M, 1]), input_parameters
+        stochastic_parameters[1, :][None, :].repeat([M, 1]), feature_parameters
     )
 
     assert torch.allclose(output[0, :], output1, atol=1e-12)

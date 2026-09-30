@@ -32,33 +32,37 @@ class Poly_RHS(torch.nn.Module):
         super(Poly_RHS, self).__init__()
 
     def simple_forward(
-        self, function_parameters: torch.Tensor, input_parameters: torch.Tensor
+        self,
+        stochastic_parameters: torch.Tensor,
+        feature_parameters: torch.Tensor,
     ) -> torch.Tensor:
-        if len(input_parameters.shape) == 2:
-            assert input_parameters.shape[1] == 1
-            return torch_polyval(function_parameters, input_parameters[:, 0])
-        elif len(input_parameters.shape) == 1:
-            return torch_polyval(function_parameters, input_parameters)
+        if len(feature_parameters.shape) == 2:
+            assert feature_parameters.shape[1] == 1
+            return torch_polyval(
+                stochastic_parameters, feature_parameters[:, 0]
+            )
+        elif len(feature_parameters.shape) == 1:
+            return torch_polyval(stochastic_parameters, feature_parameters)
         else:
             raise NotImplementedError
 
     def forward(
         self,
-        functional_parameters: torch.Tensor,
-        input_parameters: torch.Tensor,
+        stochastic_parameters: torch.Tensor,
+        feature_parameters: torch.Tensor,
     ) -> torch.Tensor:
         """
-        functional_parameters should be of shape (N, d)
-        input_parameters should be of shape (M,1)
+        stochastic_parameters should be of shape (N, d)
+        feature_parameters should be of shape (M,1)
         returns a (N, M) array
         """
 
-        assert len(functional_parameters.shape) == 2
-        assert len(input_parameters.shape) == 2
-        assert input_parameters.shape[1] == 1
+        assert len(stochastic_parameters.shape) == 2
+        assert len(feature_parameters.shape) == 2
+        assert feature_parameters.shape[1] == 1
 
-        coeffs = functional_parameters[:, None, :]  # becomes (N, 1, d1)
-        x = input_parameters[None, :, 0]  # becomes (1, M)
+        coeffs = stochastic_parameters[:, None, :]  # becomes (N, 1, d1)
+        x = feature_parameters[None, :, 0]  # becomes (1, M)
 
         # Vectorized polynomial evaluation
         y = torch_polyval(coeffs, x)

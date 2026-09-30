@@ -25,14 +25,14 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         self.cv1 = 7.1
 
         self.g_clamp_val = g_clamp_val
-        # Function Parameter order
+        # Stochastic parameter order
         # 0: sigmav
         # 1: cb1
         # 2: cb2
         # 3: cw2
         # 4: cw3
 
-        # Input Parameters order
+        # Feature parameter order
         # 0: dyU_plus
         # 1: nu_tilde_star
         # 2: y_star
@@ -282,24 +282,26 @@ class SpalartAllmaras_RHS(torch.nn.Module):
         return torch.sign(y_star) * (Pnu_star - Dnu_star + Tnu_star)
 
     def simple_forward(
-        self, function_parameters: torch.Tensor, input_parameters: torch.Tensor
+        self,
+        stochastic_parameters: torch.Tensor,
+        feature_parameters: torch.Tensor,
     ) -> torch.Tensor:
         """
-        Function parameters is (N, 5)
-        Input parameters is (N, 5)
+        Stochastic parameters is (N, 5)
+        Feature parameters is (N, 5)
         Returns (N,)
         """
-        dyU_plus = input_parameters[:, 0]
-        nu_tilde_star = input_parameters[:, 1]
-        y_star = input_parameters[:, 2]
-        dynu_star = input_parameters[:, 3]
-        dyynu_star = input_parameters[:, 4]
+        dyU_plus = feature_parameters[:, 0]
+        nu_tilde_star = feature_parameters[:, 1]
+        y_star = feature_parameters[:, 2]
+        dynu_star = feature_parameters[:, 3]
+        dyynu_star = feature_parameters[:, 4]
 
-        sigmav = function_parameters[:, 0]
-        cb1 = function_parameters[:, 1]
-        cb2 = function_parameters[:, 2]
-        cw2 = function_parameters[:, 3]
-        cw3 = function_parameters[:, 4]
+        sigmav = stochastic_parameters[:, 0]
+        cb1 = stochastic_parameters[:, 1]
+        cb2 = stochastic_parameters[:, 2]
+        cw2 = stochastic_parameters[:, 3]
+        cw3 = stochastic_parameters[:, 4]
 
         dnudt_star = self.get_dnudt_star(
             sigmav=sigmav,
@@ -317,26 +319,26 @@ class SpalartAllmaras_RHS(torch.nn.Module):
 
     def forward(
         self,
-        function_parameters: torch.Tensor,
-        input_parameters: torch.Tensor,
+        stochastic_parameters: torch.Tensor,
+        feature_parameters: torch.Tensor,
         g_clamp: bool = True,
     ) -> torch.Tensor:
         """
-        Function parameters is (N, 5)
-        Input parameters is (M, 5)
+        Stochastic parameters is (N, 5)
+        Feature parameters is (M, 5)
         Returns (N,M)
         """
-        dyU_plus = input_parameters[None, :, 0]
-        nu_tilde_star = input_parameters[None, :, 1]
-        y_star = input_parameters[None, :, 2]
-        dynu_star = input_parameters[None, :, 3]
-        dyynu_star = input_parameters[None, :, 4]
+        dyU_plus = feature_parameters[None, :, 0]
+        nu_tilde_star = feature_parameters[None, :, 1]
+        y_star = feature_parameters[None, :, 2]
+        dynu_star = feature_parameters[None, :, 3]
+        dyynu_star = feature_parameters[None, :, 4]
 
-        sigmav = function_parameters[:, None, 0]
-        cb1 = function_parameters[:, None, 1]
-        cb2 = function_parameters[:, None, 2]
-        cw2 = function_parameters[:, None, 3]
-        cw3 = function_parameters[:, None, 4]
+        sigmav = stochastic_parameters[:, None, 0]
+        cb1 = stochastic_parameters[:, None, 1]
+        cb2 = stochastic_parameters[:, None, 2]
+        cw2 = stochastic_parameters[:, None, 3]
+        cw3 = stochastic_parameters[:, None, 4]
 
         dnudt_star = self.get_dnudt_star(
             sigmav=sigmav,
