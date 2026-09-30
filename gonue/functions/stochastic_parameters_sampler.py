@@ -4,7 +4,7 @@ import torch
 from gonue import logger
 
 
-class FunctionalParametersSamplerArray(torch.nn.Module):
+class StochasticParametersSamplerArray(torch.nn.Module):
     def __init__(
         self,
         posterior_samples: torch.Tensor | np.ndarray,
@@ -12,7 +12,7 @@ class FunctionalParametersSamplerArray(torch.nn.Module):
     ):
 
         logger.info("Creating parameter sampler (from posterior samples)")
-        super(FunctionalParametersSamplerArray, self).__init__()
+        super(StochasticParametersSamplerArray, self).__init__()
         if isinstance(posterior_samples, np.ndarray):
             self.posterior_samples = torch.from_numpy(posterior_samples)
         else:
@@ -31,7 +31,7 @@ class FunctionalParametersSamplerArray(torch.nn.Module):
         )
 
 
-class FunctionalParametersSamplerDistribution(torch.nn.Module):
+class StochasticParametersSamplerDistribution(torch.nn.Module):
     def __init__(
         self,
         posterior_distribution: torch.distributions.distribution.Distribution,
@@ -39,7 +39,7 @@ class FunctionalParametersSamplerDistribution(torch.nn.Module):
     ):
 
         logger.info("Creating parameter sampler (from posterior distribution)")
-        super(FunctionalParametersSamplerDistribution, self).__init__()
+        super(StochasticParametersSamplerDistribution, self).__init__()
         self.posterior_distribution = posterior_distribution
         self.dtype = dtype
 
