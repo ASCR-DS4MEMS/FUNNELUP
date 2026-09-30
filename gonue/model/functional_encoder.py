@@ -294,7 +294,19 @@ class FunctionalParametersEncoder(nn.Module):
         lbfgs_history_size: int = 50,
         lbfgs_max_iter: int = 20,
         kwargs={},
+        test_stochastic_parameters_sampler: (
+            StochasticParametersSamplerArray
+            | StochasticParametersSamplerDistribution
+            | None
+        ) = None,
     ):
+
+        # Sampler of the test loss: held-out stochastic parameters if given,
+        # otherwise the training sampler
+        if test_stochastic_parameters_sampler is None:
+            test_loss_sampler = stochastic_parameters_sampler
+        else:
+            test_loss_sampler = test_stochastic_parameters_sampler
 
         # Device set up
         if self.dtype == torch.float64 and enable_mps:
@@ -483,7 +495,7 @@ class FunctionalParametersEncoder(nn.Module):
             if test_data_loader is not None:
                 test_loss = self.compute_test_loss(
                     test_data_loader=test_data_loader,
-                    stochastic_parameters_sampler=stochastic_parameters_sampler,
+                    stochastic_parameters_sampler=test_loss_sampler,
                     batch_size_stochastic_parameters=batch_size_stochastic_parameters,
                     loss_fn=self.loss_fn,
                     functional_rhs=functional_rhs,
@@ -535,7 +547,7 @@ class FunctionalParametersEncoder(nn.Module):
             if test_data_loader is not None:
                 test_loss = self.compute_test_loss(
                     test_data_loader=test_data_loader,
-                    stochastic_parameters_sampler=stochastic_parameters_sampler,
+                    stochastic_parameters_sampler=test_loss_sampler,
                     batch_size_stochastic_parameters=batch_size_stochastic_parameters,
                     loss_fn=self.loss_fn,
                     functional_rhs=functional_rhs,

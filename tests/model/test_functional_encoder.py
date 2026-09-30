@@ -67,6 +67,55 @@ def test_train_model():
     # header + at least one logged test loss
     assert len(test_loss_lines) >= 2
 
+    # A held-out test sampler changes the logged test loss only. The two
+    # samplers hold the same number of samples, so they consume the torch
+    # random generator identically and training is unchanged
+    held_out_stochastic_parameters = rng.uniform(0.0, 4.0, size=(200, 2))
+    logs = []
+    for test_sampler in [
+        None,
+        StochasticParametersSamplerArray(held_out_stochastic_parameters),
+    ]:
+        torch.manual_seed(0)
+        model = FunctionalParametersEncoder(
+            data_dim=2,
+            latent_dim=1,
+            hidden_units=[8],
+            activation_name="tanh",
+            loss_fn=mse_loss,
+        )
+        with tempfile.TemporaryDirectory() as log_folder:
+            model.train_model(
+                train_data_loader=train_data_loader,
+                num_epochs=2,
+                learning_rate=1e-3,
+                batch_size_stochastic_parameters=16,
+                functional_rhs=NonLinearBurgers_RHS(),
+                stochastic_parameters_sampler=StochasticParametersSamplerArray(
+                    stochastic_parameters
+                ),
+                test_data_loader=test_data_loader,
+                log_folder=log_folder,
+                log_freq=1,
+                save_freq=10**9,
+                enable_mps=False,
+                enable_cuda=False,
+                loss_weights=[0.0, 1.0],
+                test_stochastic_parameters_sampler=test_sampler,
+            )
+            with open(os.path.join(log_folder, "train_loss.csv")) as f:
+                train_log = f.read()
+            with open(os.path.join(log_folder, "test_loss.csv")) as f:
+                test_log = f.read()
+        logs.append({"train": train_log, "test": test_log})
+    log_same_test_train_xi, log_different_test_train_xi = logs
+    assert (
+        log_same_test_train_xi["train"] == log_different_test_train_xi["train"]
+    )
+    assert (
+        log_same_test_train_xi["test"] != log_different_test_train_xi["test"]
+    )
+
 
 def test_compute_test_loss():
     rng = np.random.default_rng(0)
