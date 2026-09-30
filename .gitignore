@@ -207,3 +207,7 @@ marimo/_lsp/
 __marimo__/
 
 .DS_Store
+
+# Outputs of the case pipelines
+cases/**/data_*/
+cases/**/models_*/
