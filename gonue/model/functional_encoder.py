@@ -458,12 +458,6 @@ class FunctionalParametersEncoder(nn.Module):
                 current_step = epoch * num_batch + (step + 1)
                 # Reinitialize grads
                 optimizer.zero_grad()
-                batch_feature_parameters = batch[0]
-                batch_stochastic_parameters = (
-                    stochastic_parameters_sampler.sample(
-                        batch_size_stochastic_parameters
-                    )
-                )
                 # Compute loss
                 try:
                     loss_info = self.step_fn(

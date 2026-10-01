@@ -1,0 +1,15 @@
+# Models and p_xi come from the training step
+train_recipe: ../3.train/recipes/recipe.yml
+propagation_path: propagation
+metrics_path: propagation_metrics
+
+# Two independent ensembles of n_propagation_samples xi each (A, then B).
+# Full model on A and on B (MC noise floor), collapsed input (one solve at
+# the mean of the A and B xi), embedded model on xi'' = g_dagger(g(xi_A)).
+# Every ensemble is compared with the full model on B.
+n_propagation_samples: 200
+seed_xi_propagation: 7
+
+# Coverage of the shock region: faces within shock_half_width faces of the
+# steepest face
+shock_half_width: 3

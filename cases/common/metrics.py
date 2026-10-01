@@ -1,60 +1,9 @@
 import numpy as np
+import torch
 from scipy.stats import wasserstein_distance
 
-
-def _check_chi_pair(chi_full: np.ndarray, chi_embedded: np.ndarray):
-    """Assert that two chi arrays are 2D, finite and of equal shape."""
-    assert chi_full.ndim == 2, f"expected (n_xi, n_s), got {chi_full.shape}"
-    assert (
-        chi_full.shape == chi_embedded.shape
-    ), f"shape mismatch {chi_full.shape} vs {chi_embedded.shape}"
-    assert np.all(np.isfinite(chi_full)), "chi_full has non-finite values"
-    assert np.all(np.isfinite(chi_embedded)), "chi_embedded is non-finite"
-
-
-def loss_L(chi_full: np.ndarray, chi_embedded: np.ndarray) -> float:
-    """Mean squared error of chi over inputs and features.
-
-    Parameters
-    ----------
-    chi_full : np.ndarray
-        chi(s, xi), shape (n_xi, n_features).
-    chi_embedded : np.ndarray
-        chi(s, xi''), shape (n_xi, n_features).
-
-    Returns
-    -------
-    loss : float
-        Mean over xi and features of the squared error.
-    """
-    _check_chi_pair(chi_full, chi_embedded)
-    squared_error = (chi_full - chi_embedded) ** 2
-    loss = float(np.mean(squared_error))
-    return loss
-
-
-def loss_Linf(chi_full: np.ndarray, chi_embedded: np.ndarray) -> float:
-    """Mean over inputs of the maximum squared error of chi over features.
-
-    Parameters
-    ----------
-    chi_full : np.ndarray
-        chi(s, xi), shape (n_xi, n_features).
-    chi_embedded : np.ndarray
-        chi(s, xi''), shape (n_xi, n_features).
-
-    Returns
-    -------
-    loss : float
-        Mean over xi of the max over features of the squared error.
-    """
-    _check_chi_pair(chi_full, chi_embedded)
-    squared_error = (chi_full - chi_embedded) ** 2
-    # The sup over the feature set is estimated by the max over the
-    # available features
-    max_over_features = np.amax(squared_error, axis=1)
-    loss = float(np.mean(max_over_features))
-    return loss
+from cases.common.data_loaders import make_data_loader
+from gonue.model.loss import mse_loss
 
 
 def coverage(features_visited: np.ndarray, features_train: np.ndarray) -> dict:
@@ -167,3 +116,52 @@ def moment_errors(qoi_reference: np.ndarray, qoi_compared: np.ndarray) -> dict:
         "std_error": np.abs(std_reference - std_compared) / std_reference,
     }
     return errors
+
+
+def chi_losses(
+    model: torch.nn.Module,
+    functional_rhs: torch.nn.Module,
+    stochastic_parameters: np.ndarray,
+    feature_parameters: np.ndarray,
+    batch_size: int,
+) -> dict:
+    """L and L_inf of chi on all stochastic parameters x all features,
+    computed by compute_test_loss.
+
+    Parameters
+    ----------
+    model : FunctionalParametersEncoder
+        Embedding trained with mse_loss.
+    functional_rhs : torch.nn.Module
+        Intermediate quantity chi.
+    stochastic_parameters : np.ndarray
+        Stochastic parameters xi, shape (n_xi, D).
+    feature_parameters : np.ndarray
+        Features s, shape (n_points, n_s).
+    batch_size : int
+        Number of features per batch.
+
+    Returns
+    -------
+    losses : dict
+        ``L`` (mean squared error of chi) and ``L_inf`` (mean over xi of the
+        maximum squared error over features).
+    """
+    assert model.loss_fn == mse_loss, "L is the mse term of mse_loss"
+    data_loader = make_data_loader(
+        feature_parameters, batch_size, shuffle=False
+    )
+    test_losses = model.compute_test_loss(
+        test_data_loader=data_loader,
+        loss_fn=mse_loss,
+        functional_rhs=functional_rhs,
+        verbose=False,
+        loss_weights=[0.0, 1.0],
+        enable_mps=False,
+        enable_cuda=False,
+        stochastic_parameters=torch.from_numpy(stochastic_parameters),
+    )
+    # mse_loss gives (loss, weighted mse of xi, weighted mse of chi,
+    # unweighted mse of xi, unweighted mse of chi), then L_inf
+    losses = {"L": test_losses[4], "L_inf": test_losses[5]}
+    return losses
