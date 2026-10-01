@@ -37,18 +37,6 @@ class Base_Burgers_Simulator(ABC):
         # Convective term at cell centers: u * du/dx
         conv = u[1:-1] * (u[2:] - u[:-2]) / (2 * dx)
 
-        ##updwind
-        # conv = np.zeros_like(u[1:-1])
-        ## Create masks based on the local flow direction
-        # pos_mask = u[1:-1] > 0
-        # neg_mask = u[1:-1] <= 0
-
-        ## Where velocity is positive, look backwards (i to i-1)
-        # conv[pos_mask] = u[1:-1][pos_mask] * (u[1:-1][pos_mask] - u[:-2][pos_mask]) / dx
-
-        ## Where velocity is negative, look forwards (i+1 to i)
-        # conv[neg_mask] = u[1:-1][neg_mask] * (u[2:][neg_mask] - u[1:-1][neg_mask]) / dx
-
         # Diffusive term: requires computing fluxes at cell faces (i + 1/2)
         du_dx_face = (u[1:] - u[:-1]) / dx
 
