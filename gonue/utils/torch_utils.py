@@ -67,8 +67,10 @@ def prepare_log(log_folder, loss_fn=moment_match_loss):
     f = open(train_loss_filename, "a+")
     f.write(f"{header}\n")
     f.close()
+    # The test log also has L_inf (see compute_test_loss)
+    test_header = f"{header};unweighted_linf_out"
     f = open(test_loss_filename, "a+")
-    f.write(f"{header}\n")
+    f.write(f"{test_header}\n")
     f.close()
     return
 
