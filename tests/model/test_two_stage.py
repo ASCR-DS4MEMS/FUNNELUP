@@ -7,6 +7,7 @@ from gonue.functions.stochastic_parameters_sampler import (
 )
 from gonue.model.functional_encoder import (
     FunctionalParametersEncoder,
+    _collect_lbfgs_feature_parameters,
     learning_rate_schedule,
 )
 from gonue.model.loss import mse_loss
@@ -145,3 +146,28 @@ def test_learning_rate_schedule_single_epoch():
 if __name__ == "__main__":
     test_model_dtype()
     test_learning_rate_schedule_single_epoch()
+
+
+def test_collect_lbfgs_feature_parameters():
+    # 10 entries in batches of 4 with drop_last: a pass over the loader
+    # yields only 8 of them
+    dataset_values = torch.arange(10, dtype=torch.float32).reshape(-1, 1)
+    loader = torch.utils.data.DataLoader(
+        torch.utils.data.TensorDataset(dataset_values),
+        batch_size=4,
+        shuffle=True,
+        drop_last=True,
+    )
+    all_entries = _collect_lbfgs_feature_parameters(loader, None)
+    assert torch.equal(all_entries, dataset_values)
+    # an integer not smaller than the dataset also gives every entry
+    for lbfgs_num_data in [10, 50]:
+        all_entries = _collect_lbfgs_feature_parameters(loader, lbfgs_num_data)
+        assert torch.equal(all_entries, dataset_values)
+
+    # an integer keeps lbfgs_num_data distinct entries of a shuffled pass
+    torch.manual_seed(0)
+    subset = _collect_lbfgs_feature_parameters(loader, 6)
+    assert subset.shape == (6, 1)
+    assert torch.unique(subset).shape[0] == 6
+    assert not torch.equal(subset, dataset_values[:6])

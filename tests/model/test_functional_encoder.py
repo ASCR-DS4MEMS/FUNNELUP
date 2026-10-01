@@ -180,6 +180,158 @@ def test_train_model():
     assert np.argmin(logged_test_loss[:, 1]) < logged_test_loss.shape[0] - 1
     assert np.isclose(best_test_loss[0], np.amin(logged_test_loss[:, 1]))
 
+    # The test loss is logged after every epoch and every LBFGS step. The
+    # given LBFGS stochastic parameters replace the sampled batch
+    test_logs = {}
+    final_parameters = {}
+    for case in ["sampled_lbfgs_xi", "given_lbfgs_xi"]:
+        if case == "given_lbfgs_xi":
+            lbfgs_stochastic_parameters = torch.from_numpy(
+                held_out_stochastic_parameters[:7]
+            )
+        else:
+            lbfgs_stochastic_parameters = None
+        torch.manual_seed(0)
+        model = FunctionalParametersEncoder(
+            data_dim=2,
+            latent_dim=1,
+            hidden_units=[8],
+            activation_name="tanh",
+            loss_fn=mse_loss,
+        )
+        with tempfile.TemporaryDirectory() as log_folder:
+            model.train_model(
+                train_data_loader=train_data_loader,
+                num_epochs=2,
+                learning_rate=1e-3,
+                batch_size_stochastic_parameters=16,
+                functional_rhs=NonLinearBurgers_RHS(),
+                stochastic_parameters_sampler=StochasticParametersSamplerArray(
+                    stochastic_parameters
+                ),
+                test_data_loader=test_data_loader,
+                log_folder=log_folder,
+                log_freq=1,
+                save_freq=10**9,
+                enable_mps=False,
+                enable_cuda=False,
+                loss_weights=[0.0, 1.0],
+                num_steps_lbfgs=2,
+                lbfgs_stochastic_parameters=lbfgs_stochastic_parameters,
+                test_stochastic_parameters=torch.from_numpy(
+                    held_out_stochastic_parameters[:20]
+                ),
+            )
+            test_logs[case] = np.loadtxt(
+                os.path.join(log_folder, "test_loss.csv"),
+                delimiter=";",
+                skiprows=1,
+            )
+        final_parameters[case] = torch.cat(
+            [parameter.detach().flatten() for parameter in model.parameters()]
+        )
+    # 2 epochs of 6 steps, then 2 LBFGS steps
+    assert list(test_logs["sampled_lbfgs_xi"][:, 0]) == [6.0, 12.0, 13.0, 14.0]
+    assert not torch.equal(
+        final_parameters["sampled_lbfgs_xi"],
+        final_parameters["given_lbfgs_xi"],
+    )
+
+    # test_stochastic_parameters: every logged test loss uses all of them.
+    # Without LBFGS, the last logged test loss is that of the final model
+    test_stochastic_parameters = torch.from_numpy(
+        held_out_stochastic_parameters[:20]
+    )
+    torch.manual_seed(0)
+    model = FunctionalParametersEncoder(
+        data_dim=2,
+        latent_dim=1,
+        hidden_units=[8],
+        activation_name="tanh",
+        loss_fn=mse_loss,
+    )
+    with tempfile.TemporaryDirectory() as log_folder:
+        model.train_model(
+            train_data_loader=train_data_loader,
+            num_epochs=2,
+            learning_rate=1e-3,
+            batch_size_stochastic_parameters=16,
+            functional_rhs=NonLinearBurgers_RHS(),
+            stochastic_parameters_sampler=StochasticParametersSamplerArray(
+                stochastic_parameters
+            ),
+            test_data_loader=test_data_loader,
+            log_folder=log_folder,
+            log_freq=1,
+            save_freq=10**9,
+            enable_mps=False,
+            enable_cuda=False,
+            loss_weights=[0.0, 1.0],
+            test_stochastic_parameters=test_stochastic_parameters,
+        )
+        logged_test_loss = np.loadtxt(
+            os.path.join(log_folder, "test_loss.csv"),
+            delimiter=";",
+            skiprows=1,
+        )
+    final_test_loss = model.compute_test_loss(
+        test_data_loader=test_data_loader,
+        loss_fn=mse_loss,
+        functional_rhs=NonLinearBurgers_RHS(),
+        verbose=False,
+        loss_weights=[0.0, 1.0],
+        enable_mps=False,
+        enable_cuda=False,
+        stochastic_parameters=test_stochastic_parameters,
+    )
+    assert np.isclose(logged_test_loss[-1, 1], final_test_loss[0], rtol=1e-6)
+    # test log: step, 5 mse terms, then L_inf (>= L, the unweighted mse_out)
+    assert logged_test_loss.shape[1] == 7
+    assert np.all(logged_test_loss[:, 6] >= logged_test_loss[:, 5])
+
+    # num_steps: exactly num_steps Adamax steps, also when num_steps is a
+    # multiple of the number of batches per epoch (6 here)
+    for num_steps, expected_epoch_end_steps in [(9, [6, 9]), (12, [6, 12])]:
+        torch.manual_seed(0)
+        model = FunctionalParametersEncoder(
+            data_dim=2,
+            latent_dim=1,
+            hidden_units=[8],
+            activation_name="tanh",
+            loss_fn=mse_loss,
+        )
+        with tempfile.TemporaryDirectory() as log_folder:
+            model.train_model(
+                train_data_loader=train_data_loader,
+                num_epochs=1,
+                num_steps=num_steps,
+                learning_rate=1e-3,
+                batch_size_stochastic_parameters=16,
+                functional_rhs=NonLinearBurgers_RHS(),
+                stochastic_parameters_sampler=StochasticParametersSamplerArray(
+                    stochastic_parameters
+                ),
+                log_folder=log_folder,
+                log_freq=1,
+                save_freq=10**9,
+                enable_mps=False,
+                enable_cuda=False,
+                loss_weights=[0.0, 1.0],
+                test_data_loader=test_data_loader,
+            )
+            train_log = np.loadtxt(
+                os.path.join(log_folder, "train_loss.csv"),
+                delimiter=";",
+                skiprows=1,
+            )
+            test_log = np.loadtxt(
+                os.path.join(log_folder, "test_loss.csv"),
+                delimiter=";",
+                skiprows=1,
+            )
+        assert train_log[-1, 0] == num_steps
+        assert list(test_log[:, 0]) == expected_epoch_end_steps
+
 
 def test_compute_test_loss():
     rng = np.random.default_rng(0)
@@ -224,3 +376,55 @@ def test_compute_test_loss():
     assert np.all(np.isfinite(test_losses[0]))
     # Same seed on the CPU gives the same loss
     assert test_losses[0] == test_losses[1]
+
+    # Fixed stochastic parameters: every test batch uses all of them, so the
+    # loss does not depend on the random state, unlike with a sampler, and it
+    # is the mean squared chi error over all features x all of them
+    fixed_stochastic_parameters = torch.from_numpy(stochastic_parameters[:20])
+    test_losses = {}
+    for seed in [1, 2]:
+        torch.manual_seed(seed)
+        fixed_test_loss = model.compute_test_loss(
+            test_data_loader=test_data_loader,
+            loss_fn=mse_loss,
+            functional_rhs=NonLinearBurgers_RHS(),
+            verbose=False,
+            loss_weights=[0.0, 1.0],
+            enable_mps=False,
+            enable_cuda=False,
+            stochastic_parameters=fixed_stochastic_parameters,
+        )
+        torch.manual_seed(seed)
+        sampled_test_loss = model.compute_test_loss(
+            test_data_loader=test_data_loader,
+            stochastic_parameters_sampler=sampler,
+            batch_size_stochastic_parameters=16,
+            loss_fn=mse_loss,
+            functional_rhs=NonLinearBurgers_RHS(),
+            verbose=False,
+            loss_weights=[0.0, 1.0],
+            enable_mps=False,
+            enable_cuda=False,
+        )
+        test_losses[seed] = {
+            "fixed": fixed_test_loss[0],
+            "sampled": sampled_test_loss[0],
+        }
+    assert test_losses[1]["fixed"] == test_losses[2]["fixed"]
+    # with a sampler, one batch of xi is drawn per call and L_inf is returned
+    assert len(sampled_test_loss) == 6
+    assert sampled_test_loss[-1] > sampled_test_loss[4]
+    assert test_losses[1]["sampled"] != test_losses[2]["sampled"]
+    with torch.no_grad():
+        xi = fixed_stochastic_parameters.float()
+        chi_full = NonLinearBurgers_RHS()(xi, feature_parameters)
+        chi_embedded = NonLinearBurgers_RHS()(model(xi), feature_parameters)
+    expected_test_loss = torch.mean((chi_full - chi_embedded) ** 2).item()
+    assert np.isclose(test_losses[1]["fixed"], expected_test_loss, rtol=1e-5)
+    # L_inf, last of the returned losses: mean over xi of the max over the
+    # features of the squared error
+    assert len(fixed_test_loss) == 6
+    squared_error = (chi_full - chi_embedded) ** 2
+    expected_linf = torch.mean(torch.amax(squared_error, dim=1)).item()
+    assert np.isclose(fixed_test_loss[-1], expected_linf, rtol=1e-5)
+    assert fixed_test_loss[-1] > expected_test_loss
