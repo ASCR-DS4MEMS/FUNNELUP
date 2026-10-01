@@ -86,6 +86,23 @@ class Base_Burgers_Simulator(ABC):
 
         return x, sol.x
 
+    def compute_feature_parameters(self, u: np.ndarray) -> np.ndarray:
+        """Features of a solution: du/dx at the cell faces, shape (nx - 1,).
+
+        Parameters
+        ----------
+        u : np.ndarray
+            Solution, shape (nx,).
+
+        Returns
+        -------
+        feature_parameters : np.ndarray
+            du/dx at the cell faces, shape (nx - 1,).
+        """
+        dx = self.L / (self.nx - 1)
+        feature_parameters = (u[1:] - u[:-1]) / dx
+        return feature_parameters
+
     def _compute_qoi_from_sol(self, x, u) -> float:
         """
         Compute the spatial coordinate (x) of the shock.
