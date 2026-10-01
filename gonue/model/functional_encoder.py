@@ -1,4 +1,5 @@
 import copy
+import math
 import os
 import pickle
 
@@ -40,6 +41,40 @@ def learning_rate_schedule(epoch, epoch_end, lr_beg, lr_end):
         return lr_beg * (lr_end / lr_beg) ** (
             min((epoch - epoch_delay) / epoch_end, 1.0)
         )
+
+
+def _collect_lbfgs_feature_parameters(
+    train_data_loader: torch.utils.data.DataLoader,
+    lbfgs_num_data: int | None,
+) -> torch.Tensor:
+    """Training features frozen for the LBFGS stage: every dataset entry if
+    lbfgs_num_data is None or not smaller than the dataset, otherwise the
+    first lbfgs_num_data entries of a pass over train_data_loader."""
+    n_entries = len(train_data_loader.dataset)
+    if lbfgs_num_data is None or lbfgs_num_data >= n_entries:
+        # Read the dataset directly: a training loader with drop_last=True
+        # skips the entries of its last incomplete batch
+        full_data_loader = torch.utils.data.DataLoader(
+            train_data_loader.dataset,
+            batch_size=train_data_loader.batch_size,
+            shuffle=False,
+            drop_last=False,
+        )
+        input_batches = []
+        for batch in full_data_loader:
+            input_batches.append(batch[0])
+        feature_parameters = torch.cat(input_batches, dim=0)
+    else:
+        input_batches = []
+        num_collected = 0
+        for batch in train_data_loader:
+            input_batches.append(batch[0])
+            num_collected += batch[0].shape[0]
+            if num_collected >= lbfgs_num_data:
+                break
+        feature_parameters = torch.cat(input_batches, dim=0)
+        feature_parameters = feature_parameters[:lbfgs_num_data]
+    return feature_parameters
 
 
 class Encoder(nn.Module):
@@ -299,8 +334,20 @@ class FunctionalParametersEncoder(nn.Module):
             | StochasticParametersSamplerDistribution
             | None
         ) = None,
+        lbfgs_stochastic_parameters: torch.Tensor | None = None,
+        test_stochastic_parameters: torch.Tensor | None = None,
     ):
+        # test_stochastic_parameters: fixed stochastic parameters of the test
+        # loss, all used for every test batch (None: one batch drawn from the
+        # test sampler at each test evaluation).
+        # lbfgs_stochastic_parameters: stochastic parameters frozen for the
+        # LBFGS stage (None: one batch drawn from the training sampler).
+        # The test loss is logged after every epoch and every LBFGS step.
 
+        assert (
+            test_stochastic_parameters is None
+            or test_stochastic_parameters_sampler is None
+        ), "give test_stochastic_parameters or its sampler, not both"
         # Sampler of the test loss: held-out stochastic parameters if given,
         # otherwise the training sampler
         if test_stochastic_parameters_sampler is None:
@@ -346,9 +393,46 @@ class FunctionalParametersEncoder(nn.Module):
         best_test_loss = np.inf
 
         prepare_log(log_folder, self.loss_fn)
+
+        def log_test_loss(step: int, best_test_loss: float):
+            """Compute and log the test loss at step; save model_best.pt if it
+            is lower than best_test_loss. Returns the test loss and the lowest
+            test loss so far."""
+            test_loss = self.compute_test_loss(
+                test_data_loader=test_data_loader,
+                stochastic_parameters_sampler=test_loss_sampler,
+                batch_size_stochastic_parameters=batch_size_stochastic_parameters,
+                loss_fn=self.loss_fn,
+                functional_rhs=functional_rhs,
+                num_steps=num_steps_test,
+                verbose=False,
+                loss_weights=loss_weights,
+                enable_mps=enable_mps,
+                enable_cuda=enable_cuda,
+                stochastic_parameters=test_stochastic_parameters,
+            )
+            log_training(
+                step,
+                list(test_loss),
+                log_folder,
+                filename="test_loss.csv",
+            )
+            if test_loss[0] < best_test_loss:
+                best_test_loss = test_loss[0]
+                save_model(
+                    model=self,
+                    log_folder=log_folder,
+                    suffix_bypass="best",
+                    save_model_attributes=False,
+                )
+            return test_loss, best_test_loss
+
         if num_steps is not None:
             total_steps = num_steps
-            num_epochs = num_steps // num_batch + 1
+            # Enough epochs for num_steps steps, the last one possibly
+            # partial: no extra epoch when num_steps is a multiple of
+            # num_batch
+            num_epochs = math.ceil(num_steps / num_batch)
         else:
             total_steps = num_batch * num_epochs
         # train
@@ -485,56 +569,37 @@ class FunctionalParametersEncoder(nn.Module):
 
                 if current_step >= total_steps:
                     break
-                if trial is not None:
-                    # Handle pruning based on the intermediate value.
-                    if (
-                        trial.should_prune()
-                        or np.isnan(loss.item())
-                        or np.isinf(loss.item())
-                    ):
-                        raise optuna.exceptions.TrialPruned()
+                #if trial is not None:
+                #    # Handle pruning based on the intermediate value.
+                #    if (
+                #        trial.should_prune()
+                #        or np.isnan(loss.item())
+                #        or np.isinf(loss.item())
+                #    ):
+                #        raise optuna.exceptions.TrialPruned()
 
             if test_data_loader is not None:
-                test_loss = self.compute_test_loss(
-                    test_data_loader=test_data_loader,
-                    stochastic_parameters_sampler=test_loss_sampler,
-                    batch_size_stochastic_parameters=batch_size_stochastic_parameters,
-                    loss_fn=self.loss_fn,
-                    functional_rhs=functional_rhs,
-                    num_steps=num_steps_test,
-                    verbose=False,
-                    loss_weights=loss_weights,
-                    enable_mps=enable_mps,
-                    enable_cuda=enable_cuda,
+                test_loss, best_test_loss = log_test_loss(
+                    current_step, best_test_loss
                 )
-                log_training(
-                    current_step,
-                    list(test_loss),
-                    log_folder,
-                    filename="test_loss.csv",
-                )
-                if test_loss[0] < best_test_loss:
-                    best_test_loss = test_loss[0]
-                    save_model(
-                        model=self,
-                        log_folder=log_folder,
-                        suffix_bypass="best",
-                        save_model_attributes=False,
-                    )
                 self.train()
             else:
                 test_loss = None
-            if trial is not None:
-                if test_loss is not None:
-                    # First element of the test loss tuple is the total loss
-                    trial.report(test_loss[0], epoch)
-                # Handle pruning based on the intermediate value.
-                if trial.should_prune():
-                    raise optuna.exceptions.TrialPruned()
+            #if trial is not None:
+            #    if test_loss is not None:
+            #        # First element of the test loss tuple is the total loss
+            #        trial.report(test_loss[0], epoch)
+            #    # Handle pruning based on the intermediate value.
+            #    if trial.should_prune():
+            #        raise optuna.exceptions.TrialPruned()
 
         if num_steps_lbfgs > 0:
+            if test_data_loader is not None:
+                lbfgs_log_test_loss = log_test_loss
+            else:
+                lbfgs_log_test_loss = None
             try:
-                steps_done_lbfgs = self._train_lbfgs_stage(
+                best_test_loss = self._train_lbfgs_stage(
                     train_data_loader=train_data_loader,
                     stochastic_parameters_sampler=stochastic_parameters_sampler,
                     batch_size_stochastic_parameters=batch_size_stochastic_parameters,
@@ -547,6 +612,9 @@ class FunctionalParametersEncoder(nn.Module):
                     loss_weights=loss_weights,
                     log_folder=log_folder,
                     step_offset=total_steps,
+                    lbfgs_stochastic_parameters=lbfgs_stochastic_parameters,
+                    log_test_loss=lbfgs_log_test_loss,
+                    best_test_loss=best_test_loss,
                 )
             except (torch.OutOfMemoryError, RuntimeError) as err:
                 if trial is not None:
@@ -554,33 +622,6 @@ class FunctionalParametersEncoder(nn.Module):
                     raise optuna.exceptions.TrialPruned()
                 else:
                     raise err
-            if test_data_loader is not None:
-                test_loss = self.compute_test_loss(
-                    test_data_loader=test_data_loader,
-                    stochastic_parameters_sampler=test_loss_sampler,
-                    batch_size_stochastic_parameters=batch_size_stochastic_parameters,
-                    loss_fn=self.loss_fn,
-                    functional_rhs=functional_rhs,
-                    num_steps=num_steps_test,
-                    verbose=False,
-                    loss_weights=loss_weights,
-                    enable_mps=enable_mps,
-                    enable_cuda=enable_cuda,
-                )
-                log_training(
-                    total_steps + steps_done_lbfgs,
-                    list(test_loss),
-                    log_folder,
-                    filename="test_loss.csv",
-                )
-                if test_loss[0] < best_test_loss:
-                    best_test_loss = test_loss[0]
-                    save_model(
-                        model=self,
-                        log_folder=log_folder,
-                        suffix_bypass="best",
-                        save_model_attributes=False,
-                    )
 
         save_model(
             step=total_steps,
@@ -604,7 +645,10 @@ class FunctionalParametersEncoder(nn.Module):
         loss_weights: list[float],
         log_folder: str,
         step_offset: int = 0,
-    ) -> int:
+        lbfgs_stochastic_parameters: torch.Tensor | None = None,
+        log_test_loss=None,
+        best_test_loss: float = np.inf,
+    ) -> float:
         """Deterministic LBFGS refinement stage (PINN-style second stage).
 
         The input data and the functional parameter samples are frozen before
@@ -619,10 +663,19 @@ class FunctionalParametersEncoder(nn.Module):
         step_offset:
             Step number at which the first stage stopped, used to continue
             the numbering in the training log.
+        lbfgs_stochastic_parameters:
+            Stochastic parameters used in the closure. None means one batch
+            drawn from the sampler.
+        log_test_loss:
+            Called as log_test_loss(step, best_test_loss) after each step to
+            log the test loss, if not None; returns the test loss and the
+            lowest test loss so far.
+        best_test_loss:
+            Lowest test loss before the stage.
 
         Returns
         -------
-        Number of LBFGS steps actually performed.
+        Lowest test loss at the end of the stage.
         """
         device = next(self.parameters()).device
         logger.info(
@@ -630,25 +683,26 @@ class FunctionalParametersEncoder(nn.Module):
         )
 
         # Freeze the input data used by the closure
-        input_batches = []
-        num_collected = 0
-        for batch in train_data_loader:
-            input_batches.append(batch[0])
-            num_collected += batch[0].shape[0]
-            if lbfgs_num_data is not None and num_collected >= lbfgs_num_data:
-                break
-        feature_parameters = torch.cat(input_batches, dim=0)
-        if lbfgs_num_data is not None:
-            feature_parameters = feature_parameters[:lbfgs_num_data]
+        feature_parameters = _collect_lbfgs_feature_parameters(
+            train_data_loader, lbfgs_num_data
+        )
         feature_parameters = feature_parameters.to(
             device=device, dtype=self.dtype
         )
         logger.info(f"\tLBFGS uses {feature_parameters.shape[0]} data entries")
 
-        # Freeze the functional parameter samples
-        batch_stochastic_parameters = stochastic_parameters_sampler.sample(
-            batch_size_stochastic_parameters
-        ).to(device=device, dtype=self.dtype)
+        # Freeze the stochastic parameters of the LBFGS stage
+        if lbfgs_stochastic_parameters is None:
+            lbfgs_stochastic_parameters = stochastic_parameters_sampler.sample(
+                batch_size_stochastic_parameters
+            )
+        lbfgs_stochastic_parameters = lbfgs_stochastic_parameters.to(
+            device=device, dtype=self.dtype
+        )
+        logger.info(
+            f"\tLBFGS uses {lbfgs_stochastic_parameters.shape[0]} "
+            "stochastic parameters"
+        )
 
         # Checkpoint so a diverging LBFGS cannot lose the first-stage result
         save_model(
@@ -672,10 +726,10 @@ class FunctionalParametersEncoder(nn.Module):
 
         def closure():
             optimizer.zero_grad()
-            predicted_stochastic_parameters = self(batch_stochastic_parameters)
+            predicted_stochastic_parameters = self(lbfgs_stochastic_parameters)
             loss_info = self.loss_fn(
                 feature_parameters,
-                batch_stochastic_parameters,
+                lbfgs_stochastic_parameters,
                 predicted_stochastic_parameters,
                 functional_rhs,
                 loss_weights,
@@ -687,7 +741,6 @@ class FunctionalParametersEncoder(nn.Module):
             return loss
 
         self.train()
-        steps_done = 0
         for step in range(1, num_steps_lbfgs + 1):
             optimizer.step(closure)
             loss = loss_info_holder[0]
@@ -697,7 +750,6 @@ class FunctionalParametersEncoder(nn.Module):
                 )
                 self.load_state_dict(safe_state)
                 break
-            steps_done = step
             log_training(
                 step_offset + step,
                 list(loss_info_holder),
@@ -711,8 +763,13 @@ class FunctionalParametersEncoder(nn.Module):
                 suffix="Complete",
                 length=50,
             )
+            if log_test_loss is not None:
+                _, best_test_loss = log_test_loss(
+                    step_offset + step, best_test_loss
+                )
+                self.train()
 
-        return steps_done
+        return best_test_loss
 
     def compute_test_loss(
         self,
@@ -726,7 +783,15 @@ class FunctionalParametersEncoder(nn.Module):
         loss_weights=[1.0, 1.0, 1.0, 1.0],
         enable_mps: bool = True,
         enable_cuda: bool = True,
+        stochastic_parameters: torch.Tensor | None = None,
     ):
+        # Every test batch uses the same stochastic parameters:
+        # stochastic_parameters if given (deterministic test loss), otherwise
+        # one batch drawn from stochastic_parameters_sampler at this call.
+        # L_inf is appended to the returned losses: the mean over the
+        # stochastic parameters of the maximum over the test features of the
+        # squared error of the functional output.
+
         # Device set up
         device_type = get_device_type(
             enable_mps=(enable_mps and self.dtype != torch.float64),
@@ -756,16 +821,48 @@ class FunctionalParametersEncoder(nn.Module):
         u_loss_var_ave = 0
         u_loss_wass_ave = 0
         num_el = 0
+        if stochastic_parameters is None:
+            stochastic_parameters = stochastic_parameters_sampler.sample(
+                batch_size_stochastic_parameters
+            )
         with torch.no_grad():
+            fixed_stochastic_parameters = stochastic_parameters.to(
+                device=device, dtype=self.dtype
+            )
+            fixed_predicted_stochastic_parameters = self(
+                fixed_stochastic_parameters
+            )
+            # Running maximum over the test features, per stochastic parameter
+            max_squared_error = None
             for step, batch in enumerate(test_data_loader):
                 current_step = step + 1
-                loss_info = self.step_fn(
-                    batch_feature_parameters=batch[0],
-                    stochastic_parameters_sampler=stochastic_parameters_sampler,
-                    batch_size_stochastic_parameters=batch_size_stochastic_parameters,
-                    loss_fn=loss_fn,
-                    functional_rhs=functional_rhs,
-                    loss_weights=loss_weights,
+                batch_feature_parameters = batch[0].to(
+                    device=device, dtype=self.dtype
+                )
+                output_true = functional_rhs(
+                    fixed_stochastic_parameters, batch_feature_parameters
+                )
+                output_predicted = functional_rhs(
+                    fixed_predicted_stochastic_parameters,
+                    batch_feature_parameters,
+                )
+                squared_error = (output_true - output_predicted) ** 2
+                squared_error = squared_error.reshape(
+                    squared_error.shape[0], -1
+                )
+                batch_max = torch.amax(squared_error, dim=1)
+                if max_squared_error is None:
+                    max_squared_error = batch_max
+                else:
+                    max_squared_error = torch.maximum(
+                        max_squared_error, batch_max
+                    )
+                loss_info = loss_fn(
+                    batch_feature_parameters,
+                    fixed_stochastic_parameters,
+                    fixed_predicted_stochastic_parameters,
+                    functional_rhs,
+                    loss_weights,
                 )
                 if self.loss_fn == moment_match_loss:
                     loss = loss_info[0]
@@ -876,7 +973,7 @@ class FunctionalParametersEncoder(nn.Module):
             u_loss_recons_out_ave /= num_el
             u_loss_mean_ave /= num_el
             u_loss_var_ave /= num_el
-            return (
+            test_losses = (
                 loss_ave,
                 loss_recons_stochastic_parameters_ave,
                 loss_recons_out_ave,
@@ -895,7 +992,7 @@ class FunctionalParametersEncoder(nn.Module):
             u_loss_recons_stochastic_parameters_ave /= num_el
             u_loss_recons_out_ave /= num_el
             u_loss_wass_ave /= num_el
-            return (
+            test_losses = (
                 loss_ave,
                 loss_recons_stochastic_parameters_ave,
                 loss_recons_out_ave,
@@ -910,10 +1007,13 @@ class FunctionalParametersEncoder(nn.Module):
             loss_recons_out_ave /= num_el
             u_loss_recons_stochastic_parameters_ave /= num_el
             u_loss_recons_out_ave /= num_el
-            return (
+            test_losses = (
                 loss_ave,
                 loss_recons_stochastic_parameters_ave,
                 loss_recons_out_ave,
                 u_loss_recons_stochastic_parameters_ave,
                 u_loss_recons_out_ave,
             )
+        linf = to_logable(torch.mean(max_squared_error))
+        test_losses = test_losses + (linf,)
+        return test_losses
