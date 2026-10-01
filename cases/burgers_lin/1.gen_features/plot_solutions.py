@@ -35,7 +35,7 @@ def main():
             label=f"$w_1$={w1:.2f}, $w_2$={w2:.2f}",
         )
     pretty_labels("x", "u", ax=ax, grid=False, fontname="Times")
-    #ax.legend(fontsize=7)
+    # ax.legend(fontsize=7)
 
     figure_file = os.path.join(data_path, "solutions.png")
     fig.savefig(figure_file, bbox_inches="tight")

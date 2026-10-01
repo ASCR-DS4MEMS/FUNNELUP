@@ -45,7 +45,7 @@ def main():
         for split_name in ["train", "test", "val"]:
             if split_name == "val":
                 n_split = n_val
-            elif split_name in ['train', 'test']:
+            elif split_name in ["train", "test"]:
                 n_split = n_feat
             start = first_solve[split_name]
             solves = slice(start, start + n_split)

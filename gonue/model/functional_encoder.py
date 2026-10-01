@@ -563,7 +563,7 @@ class FunctionalParametersEncoder(nn.Module):
 
                 if current_step >= total_steps:
                     break
-                #if trial is not None:
+                # if trial is not None:
                 #    # Handle pruning based on the intermediate value.
                 #    if (
                 #        trial.should_prune()
@@ -579,7 +579,7 @@ class FunctionalParametersEncoder(nn.Module):
                 self.train()
             else:
                 test_loss = None
-            #if trial is not None:
+            # if trial is not None:
             #    if test_loss is not None:
             #        # First element of the test loss tuple is the total loss
             #        trial.report(test_loss[0], epoch)
