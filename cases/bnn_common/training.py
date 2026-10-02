@@ -18,7 +18,7 @@ def method_arguments(
     return parser.parse_args()
 
 
-def training_inputs(
+def load_training_data(
     data_recipe: str, inp, mu: np.ndarray, sigma: np.ndarray
 ) -> dict:
     """Features and fixed xi pools of a learned embedding.
