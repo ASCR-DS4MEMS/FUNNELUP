@@ -77,6 +77,34 @@ def _collect_lbfgs_feature_parameters(
     return feature_parameters
 
 
+class StochasticParameterStandardizer(nn.Module):
+    """(x - mean) / std, with mean and std stored as buffers (saved in the
+    state dict, so a checkpoint carries them)."""
+
+    def __init__(self, mean: torch.Tensor, std: torch.Tensor):
+        super(StochasticParameterStandardizer, self).__init__()
+        assert torch.all(std > 0), "std must be positive"
+        self.register_buffer("mean", mean.clone())
+        self.register_buffer("std", std.clone())
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return (x - self.mean) / self.std
+
+
+class StochasticParameterDestandardizer(nn.Module):
+    """mean + std * x, the inverse of StochasticParameterStandardizer
+    (buffers in the state dict)."""
+
+    def __init__(self, mean: torch.Tensor, std: torch.Tensor):
+        super(StochasticParameterDestandardizer, self).__init__()
+        assert torch.all(std > 0), "std must be positive"
+        self.register_buffer("mean", mean.clone())
+        self.register_buffer("std", std.clone())
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.mean + self.std * x
+
+
 class Encoder(nn.Module):
     def __init__(
         self,
@@ -84,9 +112,18 @@ class Encoder(nn.Module):
         latent_dim: int,
         hidden_units: list[int],
         activation_name: str = "tanh",
+        stochastic_mean: torch.Tensor | None = None,
+        stochastic_std: torch.Tensor | None = None,
     ):
         logger.info("Creating Encoder")
         super(Encoder, self).__init__()
+        # Standardized input when the moments of p_xi are given
+        if stochastic_mean is not None:
+            self.standardizer = StochasticParameterStandardizer(
+                stochastic_mean, stochastic_std
+            )
+        else:
+            self.standardizer = nn.Identity()
 
         layers = []
         last_unit = data_dim
@@ -102,7 +139,7 @@ class Encoder(nn.Module):
         logger.info(f"\t{get_num_parameters(self)} parameters")
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x = self.layers(x)
+        x = self.layers(self.standardizer(x))
         return x
 
 
@@ -142,6 +179,8 @@ class Decoder(nn.Module):
         final_activation_name: str = "identity",
         min_bounds: torch.Tensor | None = None,
         max_bounds: torch.Tensor | None = None,
+        stochastic_mean: torch.Tensor | None = None,
+        stochastic_std: torch.Tensor | None = None,
     ):
         logger.info("Creating Decoder")
         super(Decoder, self).__init__()
@@ -157,8 +196,16 @@ class Decoder(nn.Module):
                     last_unit, data_dim, activation_name=final_activation_name
                 )
             )
-            self.bounder = nn.Identity()
+            # An unbounded output is the standardized xi'' when the moments
+            # of p_xi are given
+            if stochastic_mean is not None:
+                self.bounder = StochasticParameterDestandardizer(
+                    stochastic_mean, stochastic_std
+                )
+            else:
+                self.bounder = nn.Identity()
         else:
+            # A bounded output is xi'' itself, in [min_bounds, max_bounds]
             assert min_bounds is not None
             assert max_bounds is not None
             layers.append(
@@ -190,7 +237,17 @@ class FunctionalParametersEncoder(nn.Module):
         min_bounds: torch.Tensor | None = None,
         max_bounds: torch.Tensor | None = None,
         dtype: torch.dtype = torch.float32,
+        stochastic_mean: torch.Tensor | None = None,
+        stochastic_std: torch.Tensor | None = None,
     ):
+        """Encoder g and decoder g_dagger of the stochastic parameters xi.
+
+        stochastic_mean and stochastic_std (mean and standard deviation of
+        p_xi, shape (data_dim,)), when given, standardize the encoder input
+        and, for an unbounded decoder, destandardize its output. They are
+        buffers of the model, so its checkpoints carry them; None (default):
+        no standardization.
+        """
         super(FunctionalParametersEncoder, self).__init__()
         self.data_dim = data_dim
         self.latent_dim = latent_dim
@@ -204,6 +261,16 @@ class FunctionalParametersEncoder(nn.Module):
             max_bounds = max_bounds.to(dtype)
         self.min_bounds = min_bounds
         self.max_bounds = max_bounds
+        assert (stochastic_mean is None) == (
+            stochastic_std is None
+        ), "give both stochastic_mean and stochastic_std or neither"
+        if stochastic_mean is not None:
+            stochastic_mean = stochastic_mean.to(dtype)
+            stochastic_std = stochastic_std.to(dtype)
+            assert stochastic_mean.shape == (data_dim,)
+            assert stochastic_std.shape == (data_dim,)
+        self.stochastic_mean = stochastic_mean
+        self.stochastic_std = stochastic_std
         logger.info(
             f"Creating functional parameters encoder ({self.data_dim} dim -> {self.latent_dim} dim)"
         )
@@ -212,6 +279,8 @@ class FunctionalParametersEncoder(nn.Module):
             latent_dim=self.latent_dim,
             hidden_units=self.hidden_units,
             activation_name=self.activation_name,
+            stochastic_mean=self.stochastic_mean,
+            stochastic_std=self.stochastic_std,
         )
         self.decoder = Decoder(
             data_dim=self.data_dim,
@@ -221,6 +290,8 @@ class FunctionalParametersEncoder(nn.Module):
             final_activation_name=self.final_activation_name,
             min_bounds=self.min_bounds,
             max_bounds=self.max_bounds,
+            stochastic_mean=self.stochastic_mean,
+            stochastic_std=self.stochastic_std,
         )
 
         self.to(self.dtype)
@@ -239,6 +310,8 @@ class FunctionalParametersEncoder(nn.Module):
             "min_bounds": self.min_bounds,
             "max_bounds": self.max_bounds,
             "dtype": self.dtype,
+            "stochastic_mean": self.stochastic_mean,
+            "stochastic_std": self.stochastic_std,
         }
 
     @classmethod
