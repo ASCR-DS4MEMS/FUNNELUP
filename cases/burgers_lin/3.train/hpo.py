@@ -5,6 +5,10 @@ import numpy as np
 import torch
 
 from cases.common.hpo import make_objective
+from cases.common.normalization import (
+    chi_variance_over_xi,
+    normalized_loss_weights,
+)
 from cases.common.pipeline import (
     LOSSES,
     load_training_data,
@@ -40,21 +44,33 @@ def main():
             torch.Tensor(data["stochastic_high"]),
         )
     )
+    functional_rhs = LinearBurgers_RHS()
+    # Training loss normalized by E_s[Var_xi(chi)] (fixed LBFGS xi x recorded
+    # training features); xi standardized with the moments of p_xi (carried
+    # by the model)
+    chi_variance = chi_variance_over_xi(
+        functional_rhs,
+        data["stochastic_parameters_lbfgs"],
+        data["feature_parameters_train_recorded"],
+    )
+    logger.info(f"E_s[Var_xi(chi)] = {chi_variance:.3e}")
     objective = make_objective(
         train_feature_parameters=data["feature_parameters_train"],
         test_feature_parameters=data["feature_parameters_test"],
         train_sampler=train_sampler,
         test_stochastic_parameters=data["stochastic_parameters_test"],
         lbfgs_stochastic_parameters=data["stochastic_parameters_lbfgs"],
-        functional_rhs=LinearBurgers_RHS(),
+        functional_rhs=functional_rhs,
         loss_fn=LOSSES[inp.loss],
-        loss_weights=inp.loss_weights,
+        loss_weights=normalized_loss_weights(inp.loss_weights, chi_variance),
         latent_dim=inp.latent_dim,
         # Decoder output range: the support of p_xi, [0, 4] for each
         # parameter, widened by 10% of its range on each side (same as in
         # train.py)
         min_bounds=np.array([-0.4, -0.4]),
         max_bounds=np.array([4.4, 4.4]),
+        stochastic_mean=data["stochastic_mean"],
+        stochastic_std=data["stochastic_std"],
         num_steps_adam=inp.num_steps_adam,
         num_steps_lbfgs=inp.num_steps_lbfgs,
         lbfgs_num_data=inp.lbfgs_num_data,
