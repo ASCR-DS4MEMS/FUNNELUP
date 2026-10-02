@@ -428,3 +428,58 @@ def test_compute_test_loss():
     expected_linf = torch.mean(torch.amax(squared_error, dim=1)).item()
     assert np.isclose(fixed_test_loss[-1], expected_linf, rtol=1e-5)
     assert fixed_test_loss[-1] > expected_test_loss
+
+
+def test_standardization_is_explicit_affine_map():
+    """With the moments of p_xi, the model is: standardize, plain encoder and
+    decoder layers, destandardize (unbounded decoder)."""
+    mean = torch.tensor([1.0, -2.0, 50.0])
+    std = torch.tensor([0.1, 3.0, 20.0])
+    torch.manual_seed(0)
+    standardized_model = FunctionalParametersEncoder(
+        data_dim=3,
+        latent_dim=1,
+        hidden_units=[8],
+        loss_fn=mse_loss,
+        stochastic_mean=mean,
+        stochastic_std=std,
+    )
+    torch.manual_seed(0)
+    plain_model = FunctionalParametersEncoder(
+        data_dim=3, latent_dim=1, hidden_units=[8], loss_fn=mse_loss
+    )
+    xi = mean + std * torch.randn(7, 3)
+    with torch.no_grad():
+        expected = mean + std * plain_model((xi - mean) / std)
+        assert torch.allclose(standardized_model(xi), expected, atol=1e-5)
+
+
+def test_bounded_decoder_output_not_destandardized():
+    """A bounded decoder outputs xi'' in [min_bounds, max_bounds], whatever
+    the standardization of the encoder input."""
+    torch.manual_seed(0)
+    model = FunctionalParametersEncoder(
+        data_dim=2,
+        latent_dim=1,
+        hidden_units=[8],
+        loss_fn=mse_loss,
+        final_activation_name="bounded",
+        min_bounds=torch.tensor([0.0, 0.0]),
+        max_bounds=torch.tensor([0.25, 0.25]),
+        stochastic_mean=torch.tensor([100.0, 100.0]),
+        stochastic_std=torch.tensor([50.0, 50.0]),
+    )
+    with torch.no_grad():
+        reconstructed = model(torch.randn(50, 2) * 100)
+    assert torch.all(reconstructed >= 0.0) and torch.all(reconstructed <= 0.25)
+
+
+def test_no_standardization_keeps_state_dict_keys():
+    """Without the moments of p_xi, the state dict has no standardization
+    buffer, so checkpoints saved before standardization still load."""
+    model = FunctionalParametersEncoder(
+        data_dim=2, latent_dim=1, hidden_units=[8], loss_fn=mse_loss
+    )
+    for key in model.state_dict():
+        assert "standardizer" not in key
+        assert not key.startswith("decoder.bounder")
