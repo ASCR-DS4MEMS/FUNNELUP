@@ -1,0 +1,16 @@
+# Models and p_xi come from the training step
+train_recipe: ../3.train/recipes/recipe.yml
+propagation_path: propagation
+metrics_path: propagation_metrics
+figures_path: figures
+
+# Two independent ensembles of n_propagation_samples xi each (A, then B),
+# rows of the posterior samples. Full model on A and on B (MC noise floor),
+# collapsed input (one solve at the mean of the A and B xi), embedded model on
+# xi'' = g_dagger(g(xi_A)). Every ensemble is compared with the full model on
+# B. Same solver settings as 1.gen_features.
+n_propagation_samples: 200
+seed_xi_propagation: 7
+
+# QoIs: U+ and nu_t* at these y+ (interpolation in log y+ on the solver grid)
+y_plus_targets: [100, 1000]

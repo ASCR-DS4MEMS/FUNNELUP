@@ -1,0 +1,13 @@
+data_path: data_features
+
+# Uncertain input xi = (w1, w2) ~ U(stochastic_low, stochastic_high)
+stochastic_low: [0.0, 0.0]
+stochastic_high: [4.0, 4.0]
+
+# Successful full-model solves to collect, in this order: train, test, val.
+# xi is drawn from one seeded stream until the total number of successful
+# solves is reached; failed xi are recorded and never retried.
+max_n_train_solves: 200
+max_n_test_solves: 200
+n_val_solves: 200
+seed_solves: 1
