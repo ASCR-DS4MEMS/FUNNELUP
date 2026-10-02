@@ -27,7 +27,9 @@ activation_name: tanh
 
 # Training loss: mse, moment_match or wass
 loss: mse
-loss_weights: [0.0, 10000.0]
+# The chi term is divided by E_s[Var_xi(chi)] (training features), so a
+# loss of 1 is about that of an embedding that ignores xi
+loss_weights: [0.0, 1.0]
 
 # num_steps_adam Adamax steps (whatever the number of training features),
 # then num_steps_lbfgs LBFGS steps on at most lbfgs_num_data train features:
