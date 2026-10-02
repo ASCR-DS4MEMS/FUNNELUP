@@ -7,6 +7,10 @@ import torch
 
 from cases.common.data_loaders import make_data_loader
 from cases.common.hpo import sample_hyperparameters
+from cases.common.normalization import (
+    chi_variance_over_xi,
+    normalized_loss_weights,
+)
 from cases.common.pipeline import (
     LOSSES,
     load_training_data,
@@ -56,11 +60,21 @@ def main():
     ), f"{log_folder} exists, remove or rename it before training"
     os.makedirs(log_folder)
     shutil.copy(args.recipe, os.path.join(log_folder, "recipe.yml"))
+    # Training loss normalized by E_s[Var_xi(chi)] (fixed LBFGS xi x recorded
+    # training features); xi standardized with the moments of p_xi (carried
+    # by the model)
+    chi_variance = chi_variance_over_xi(
+        LinearBurgers_RHS(),
+        data["stochastic_parameters_lbfgs"],
+        data["feature_parameters_train_recorded"],
+    )
+    logger.info(f"E_s[Var_xi(chi)] = {chi_variance:.3e}")
     run_info = {
         "n_feat": args.n_feat,
         "test_solves": args.test_solves,
         "aug": args.aug,
         "n_solves_embedding": data["n_solves_embedding"],
+        "chi_variance_over_xi": chi_variance,
         "hyperparameters": hyperparameters,
     }
     with open(os.path.join(log_folder, "run.json"), "w") as f:
@@ -100,6 +114,8 @@ def main():
         # hpo.py)
         min_bounds=torch.Tensor([-0.4, -0.4]),
         max_bounds=torch.Tensor([4.4, 4.4]),
+        stochastic_mean=torch.Tensor(data["stochastic_mean"]),
+        stochastic_std=torch.Tensor(data["stochastic_std"]),
     )
     model.train_model(
         train_data_loader=train_data_loader,
@@ -119,7 +135,7 @@ def main():
         save_freq=inp.save_freq,
         enable_mps=inp.enable_mps,
         enable_cuda=inp.enable_cuda,
-        loss_weights=inp.loss_weights,
+        loss_weights=normalized_loss_weights(inp.loss_weights, chi_variance),
         # Every test batch uses all the test xi: a deterministic test loss
         test_stochastic_parameters=torch.from_numpy(
             data["stochastic_parameters_test"]
