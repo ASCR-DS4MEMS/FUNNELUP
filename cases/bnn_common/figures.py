@@ -11,7 +11,7 @@ from gonue.utils.conditional_average import conditional_average
 
 # Number of bins of the conditional averages (as in demo/bnn_chi)
 N_BINS = 250
-KIND_COLORS = {"kernel": "tab:red", "bias": "tab:blue", "w_ale": "tab:green"}
+LABEL_COLORS = {"kernel": "tab:red", "bias": "tab:blue", "w_ale": "tab:green"}
 
 
 def save_figure(fig, figures_path: str, stem: str):
@@ -90,9 +90,10 @@ def plot_conditional_averages(
         save_figure(fig, figures_path, f"{stem}_{moment}")
 
 
-def bar_panel(ax, values: np.ndarray, kinds: np.ndarray, ylabel: str):
-    """Bars of one value per parameter, colored by kind."""
-    colors = [KIND_COLORS[kind] for kind in kinds]
+def bar_panel(ax, values: np.ndarray, labels: np.ndarray, ylabel: str):
+    """Draw one bar per parameter, colored by its label (kernel, bias or
+    w_ale)."""
+    colors = [LABEL_COLORS[label] for label in labels]
     ax.bar(np.arange(values.shape[0]), values, color=colors, width=1.0)
     ax.set_xlim(0, values.shape[0])
     pretty_labels(
@@ -115,7 +116,7 @@ def plot_parameter_bars(
     mu: np.ndarray,
     sigma: np.ndarray,
     reconstructed: np.ndarray,
-    kinds: np.ndarray,
+    labels: np.ndarray,
     figures_path: str,
     stem: str,
 ):
@@ -139,10 +140,10 @@ def plot_parameter_bars(
     ]
     fig, axes = plt.subplots(len(panels), 1, figsize=(12, 3 * len(panels)))
     for ax, (values, ylabel) in zip(axes, panels):
-        bar_panel(ax, values, kinds, ylabel)
+        bar_panel(ax, values, labels, ylabel)
     handles = []
-    for kind in np.unique(kinds):
-        handles.append(Patch(color=KIND_COLORS[kind], label=kind))
+    for label in np.unique(labels):
+        handles.append(Patch(color=LABEL_COLORS[label], label=label))
     axes[0].legend(handles=handles, fontsize=8)
     fig.tight_layout()
     save_figure(fig, figures_path, stem)
@@ -151,7 +152,7 @@ def plot_parameter_bars(
 def plot_active_subspaces(
     eigenvalues: dict,
     directions: dict,
-    kinds: np.ndarray,
+    labels: np.ndarray,
     figures_path: str,
     stem: str,
 ):
@@ -168,6 +169,6 @@ def plot_active_subspaces(
         len(directions), 1, figsize=(12, 3 * len(directions))
     )
     for ax, name in zip(np.atleast_1d(axes), directions):
-        bar_panel(ax, directions[name][:, 0], kinds, f"$W_1$, {name}")
+        bar_panel(ax, directions[name][:, 0], labels, f"$W_1$, {name}")
     fig.tight_layout()
     save_figure(fig, figures_path, f"{stem}_directions")
