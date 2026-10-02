@@ -4,6 +4,9 @@ data_recipe: ../1.data/recipes/recipe.yml
 hpo_path: hpo
 models_path: models
 n_trials: 50
+# The trials of a run are split over n_hpo_workers processes started
+# together (cases/common/hpo_parallel.sh), sharing one Optuna study
+n_hpo_workers: 10
 
 # Training features: all the train inputs. Test loss (logged after every
 # epoch and LBFGS step) on the first n_test_inputs_training test inputs x all

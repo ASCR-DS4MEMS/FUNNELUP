@@ -23,8 +23,11 @@ Typical usage in a demo (see e.g. demo/bnn_chi/mse/hyper_opt.py):
 
 import json
 import os
+import random
+import time
 
 import optuna
+import sqlalchemy
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
@@ -141,21 +144,57 @@ def run_study(
     study_name: str,
     storage_folder: str,
     n_trials: int,
+    sampler: optuna.samplers.BaseSampler | None = None,
 ) -> optuna.Study:
-    """Run (or resume) a study backed by a sqlite file in storage_folder.
+    """Run n_trials trials of a study (created, or resumed when it exists)
+    backed by a sqlite file in storage_folder, then save the best
+    hyperparameters of the study to ``{storage_folder}/best_params.json``.
 
-    The best hyperparameters are printed and saved to
-    ``{storage_folder}/best_params.json``.
+    Several processes may run the same study at the same time (each calling
+    run_study): they share the sqlite file, and each new trial uses the
+    trials already completed by all of them.
+
+    Parameters
+    ----------
+    objective : callable
+        Optuna objective, trial -> value to minimize.
+    study_name : str
+        Name of the study and of its sqlite file.
+    storage_folder : str
+        Folder of the sqlite file and of best_params.json.
+    n_trials : int
+        Number of trials run by this call.
+    sampler : optuna.samplers.BaseSampler or None
+        Sampler of the hyperparameters; None: Optuna's default (TPE).
+
+    Returns
+    -------
+    study : optuna.Study
+        The study, with the trials of every process.
     """
     os.makedirs(storage_folder, exist_ok=True)
-    storage = f"sqlite:///{os.path.join(storage_folder, study_name)}.db"
-    study = optuna.create_study(
-        study_name=study_name,
-        storage=storage,
-        direction="minimize",
-        load_if_exists=True,
-        pruner=optuna.pruners.MedianPruner(n_startup_trials=5),
-    )
+    # Processes starting together may race to create the tables of a new
+    # sqlite file: try again after a short random pause
+    for attempt in range(10):
+        try:
+            # Wait up to 10 min for the sqlite lock held by another process
+            storage = optuna.storages.RDBStorage(
+                url=f"sqlite:///{os.path.join(storage_folder, study_name)}.db",
+                engine_kwargs={"connect_args": {"timeout": 600}},
+            )
+            study = optuna.create_study(
+                study_name=study_name,
+                storage=storage,
+                direction="minimize",
+                load_if_exists=True,
+                pruner=optuna.pruners.MedianPruner(n_startup_trials=5),
+                sampler=sampler,
+            )
+            break
+        except sqlalchemy.exc.SQLAlchemyError:
+            if attempt == 9:
+                raise
+            time.sleep(random.uniform(0.5, 2.0))
     study.optimize(objective, n_trials=n_trials)
 
     logger.info(f"Best test loss = {study.best_value:.6g}")

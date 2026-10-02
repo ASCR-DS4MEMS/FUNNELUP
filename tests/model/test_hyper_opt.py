@@ -29,3 +29,65 @@ def test_sample_hyperparameters_constraints():
         assert 1e-4 <= pars["learning_rate"] <= 1e-2
         assert pars["learning_rate_end"] == pars["learning_rate"] / 100.0
         assert pars["use_lbfgs"] in {False, True}
+
+
+def quadratic_objective(trial):
+    x = trial.suggest_float("x", -1.0, 1.0)
+    return (x - 0.25) ** 2
+
+
+def run_three_trials(storage_folder):
+    from gonue.model.hyper_opt import run_study
+
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    run_study(
+        quadratic_objective,
+        study_name="shared",
+        storage_folder=storage_folder,
+        n_trials=3,
+        sampler=optuna.samplers.TPESampler(constant_liar=True),
+    )
+
+
+def test_run_study_shared_by_processes(tmp_path):
+    """Three processes running the same study at the same time add their
+    trials to one sqlite study; best_params.json has the best of all."""
+    import json
+    import multiprocessing
+
+    context = multiprocessing.get_context("spawn")
+    processes = [
+        context.Process(target=run_three_trials, args=(str(tmp_path),))
+        for _ in range(3)
+    ]
+    for process in processes:
+        process.start()
+    for process in processes:
+        process.join()
+    assert all(process.exitcode == 0 for process in processes)
+
+    study = optuna.load_study(
+        study_name="shared", storage=f"sqlite:///{tmp_path}/shared.db"
+    )
+    assert len(study.trials) == 9
+    with open(tmp_path / "best_params.json") as f:
+        best = json.load(f)
+    assert best["best_value"] == min(trial.value for trial in study.trials)
+
+
+def test_run_study_uses_given_sampler(tmp_path):
+    """Two studies with the same seeded sampler draw the same trials."""
+    from gonue.model.hyper_opt import run_study
+
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    params = []
+    for folder in ["first", "second"]:
+        study = run_study(
+            quadratic_objective,
+            study_name="seeded",
+            storage_folder=str(tmp_path / folder),
+            n_trials=4,
+            sampler=optuna.samplers.RandomSampler(seed=0),
+        )
+        params.append([trial.params["x"] for trial in study.trials])
+    assert params[0] == params[1]

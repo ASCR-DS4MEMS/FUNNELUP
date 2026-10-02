@@ -1,16 +1,18 @@
 set -e
+# Parallel solves: one Slurm job step with all the cores (see the file)
+source ../../common/solve_launcher.sh
 # bash run.sh sweep: full-model ensembles, then the embedded runs of the d
 # sweep (see 3.train/run.sh)
 # bash run.sh variations: embedded runs of every run at latent_dim_variations
 stage=$1
 run_one() {
-    python propagate_embedded.py recipes/recipe.yml "$@"
+    $SOLVE_LAUNCHER python propagate_embedded.py recipes/recipe.yml "$@"
     python metrics_propagation.py recipes/recipe.yml "$@"
     python fig_pdfs.py recipes/recipe.yml "$@"
     python fig_corner.py recipes/recipe.yml "$@"
 }
 if [ "$stage" = "sweep" ]; then
-    python propagate_reference.py recipes/recipe.yml
+    $SOLVE_LAUNCHER python propagate_reference.py recipes/recipe.yml
     for d in 1 2 3; do
         run_one --n_feat 50 --test_solves true --aug none --latent_dim $d
     done

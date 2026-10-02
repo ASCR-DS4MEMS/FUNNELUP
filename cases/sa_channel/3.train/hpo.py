@@ -2,6 +2,7 @@ import os
 import shutil
 
 import numpy as np
+import optuna
 
 from cases.common.hpo import make_objective
 from cases.common.normalization import (
@@ -97,13 +98,25 @@ def main():
         enable_cuda=inp.enable_cuda,
         activation_name=inp.activation_name,
     )
+    # This process is one of n_hpo_workers sharing the study (started
+    # together by cases/common/hpo_parallel.sh); each runs its share of the
+    # trials, and constant_liar keeps concurrent trials apart
+    assert (
+        inp.n_trials % inp.n_hpo_workers == 0
+    ), "n_trials must be a multiple of n_hpo_workers"
+    n_trials_worker = inp.n_trials // inp.n_hpo_workers
+    if inp.n_hpo_workers > 1:
+        sampler = optuna.samplers.TPESampler(constant_liar=True)
+    else:
+        sampler = None
     # Resumable: the sqlite study is reloaded if it exists
-    logger.info(f"HPO of {name}: {inp.n_trials} trials")
+    logger.info(f"HPO of {name}: {n_trials_worker} trials")
     run_study(
         objective,
         study_name=name,
         storage_folder=hpo_folder,
-        n_trials=inp.n_trials,
+        n_trials=n_trials_worker,
+        sampler=sampler,
     )
 
 

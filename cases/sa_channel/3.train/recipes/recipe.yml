@@ -4,6 +4,9 @@ split_recipe: ../2.data_split/recipes/recipe.yml
 hpo_path: hpo
 models_path: models
 n_trials: 50
+# The trials of a run are split over n_hpo_workers processes started
+# together (cases/common/hpo_parallel.sh), sharing one Optuna study
+n_hpo_workers: 10
 
 # Stochastic parameters xi: Adamax draws new xi from p_xi at every step. The
 # test loss uses all of a fixed test pool for every test batch (no
@@ -11,7 +14,7 @@ n_trials: 50
 # differ)
 n_xi_test: 1024
 seed_xi_test: 3
-n_xi_lbfgs: 1024
+n_xi_lbfgs: 256
 seed_xi_lbfgs: 2
 
 # Augmentation (--aug transient): the features of the intermediate
@@ -35,7 +38,9 @@ loss_weights: [0.0, 1.0]
 # The test loss is evaluated at the end of every epoch.
 num_steps_adam: 10000
 num_steps_lbfgs: 1000
-lbfgs_num_data: 10000
+# LBFGS pools (lbfgs_num_data features x n_xi_lbfgs xi) reduced from
+# 10000 x 1024: LBFGS dominated the training cost (2026-10-02)
+lbfgs_num_data: 2000
 log_freq: 100
 save_freq: 100000
 seed_train: 42

@@ -5,7 +5,7 @@ set -e
 stage=$1
 if [ "$stage" = "sweep" ]; then
     for d in 1 2 3; do
-        python hpo.py recipes/recipe.yml --n_feat 50 --test_solves true --aug none --latent_dim $d
+        bash ../../common/hpo_parallel.sh recipes/recipe.yml --n_feat 50 --test_solves true --aug none --latent_dim $d
         python train.py recipes/recipe.yml --n_feat 50 --test_solves true --aug none --latent_dim $d
     done
 elif [ "$stage" = "variations" ]; then
@@ -21,7 +21,7 @@ elif [ "$stage" = "variations" ]; then
                 if [ "$n_feat $test_solves $aug" = "50 true none" ]; then
                     continue
                 fi
-                python hpo.py recipes/recipe.yml --n_feat $n_feat --test_solves $test_solves --aug $aug --latent_dim $d
+                bash ../../common/hpo_parallel.sh recipes/recipe.yml --n_feat $n_feat --test_solves $test_solves --aug $aug --latent_dim $d
                 python train.py recipes/recipe.yml --n_feat $n_feat --test_solves $test_solves --aug $aug --latent_dim $d
             done
         done

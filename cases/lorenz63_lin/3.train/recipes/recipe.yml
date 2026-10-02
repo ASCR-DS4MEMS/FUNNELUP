@@ -11,7 +11,7 @@ n_trials: 50
 # differ)
 n_xi_test: 1024
 seed_xi_test: 3
-n_xi_lbfgs: 1024
+n_xi_lbfgs: 256
 seed_xi_lbfgs: 2
 
 # Augmentation (--aug true): augmentation_factor times as many synthetic
@@ -38,7 +38,9 @@ loss_weights: [0.0, 1.0]
 # The test loss is evaluated at the end of every epoch.
 num_steps_adam: 10000
 num_steps_lbfgs: 1000
-lbfgs_num_data: 10000
+# LBFGS pools (lbfgs_num_data features x n_xi_lbfgs xi) reduced from
+# 10000 x 1024: LBFGS dominated the training cost (2026-10-02)
+lbfgs_num_data: 2000
 log_freq: 100
 save_freq: 100000
 seed_train: 42
