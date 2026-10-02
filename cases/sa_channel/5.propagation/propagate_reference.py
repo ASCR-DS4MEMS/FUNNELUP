@@ -1,6 +1,7 @@
 import argparse
 import os
 import shutil
+from functools import partial
 
 import numpy as np
 
@@ -11,7 +12,7 @@ from cases.common.pipeline import (
     step_path,
 )
 from cases.common.propagation import run_ensemble
-from cases.common.sa_channel import solve_sa_channel
+from cases.common.sa_channel import n_workers_from_slurm, solve_sa_channel
 from gonue import logger
 from gonue.basicutilityc import ReadInput as ri
 
@@ -44,20 +45,21 @@ def main():
         "collapsed": np.mean(stochastic_parameters, axis=0, keepdims=True),
     }
 
-    def solve(row):
-        result = solve_sa_channel(
-            row,
-            steps=inp_features.steps,
-            dt=inp_features.dt,
-            residual_tolerance=inp_features.residual_tolerance,
-            n_feature_points=inp_features.n_feature_points,
-            y_plus_targets=inp.y_plus_targets,
-        )
-        return result
+    # A partial of a module-level function, so that it can be sent to the
+    # parallel processes
+    solve = partial(
+        solve_sa_channel,
+        steps=inp_features.steps,
+        dt=inp_features.dt,
+        residual_tolerance=inp_features.residual_tolerance,
+        n_feature_points=inp_features.n_feature_points,
+        y_plus_targets=inp.y_plus_targets,
+    )
+    n_workers = n_workers_from_slurm()
 
     for name in ensembles:
         logger.info(f"Run {name}: {ensembles[name].shape[0]} solves")
-        results = run_ensemble(solve, ensembles[name])
+        results = run_ensemble(solve, ensembles[name], n_workers=n_workers)
         output_file = os.path.join(propagation_path, f"{name}.npz")
         np.savez(output_file, **results)
         logger.info(f"Saved {output_file}")

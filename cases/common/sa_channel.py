@@ -1,7 +1,10 @@
+import os
+
 import numpy as np
 from channelrans1d.rans import RANSSolver
 
 from cases.common.qoi import qoi_sa
+from gonue import logger
 
 # Order of the stochastic parameters xi (first columns of the MCMC samples)
 SA_PARAMETER_NAMES = ["sigmav", "cb1", "cb2", "cw2", "cw3"]
@@ -12,6 +15,24 @@ RE_TAU_ROUND = 5200
 # the physical range (y* or nu_tilde* <= 0, chi up to 1e4 times its recorded
 # values) and the float32 gradient of chi overflows there
 AUG_MODES = ["none", "transient"]
+
+
+def n_workers_from_slurm() -> int:
+    """Read the number of parallel solve processes from SLURM_NPROCS (the
+    number of tasks of the job, e.g. --ntasks=104), or return 1 (serial)
+    outside a Slurm job. The script must run as one process on one node
+    (python, not srun), which then uses that many cores."""
+    n_workers = int(os.environ.get("SLURM_NPROCS", 1))
+    # On Linux, the cores this process may use (Slurm CPU binding)
+    if hasattr(os, "sched_getaffinity"):
+        n_cores = len(os.sched_getaffinity(0))
+        if n_workers > n_cores:
+            logger.warning(
+                f"SLURM_NPROCS = {n_workers} but this process may only use "
+                f"{n_cores} cores (several nodes, or CPU binding)"
+            )
+    logger.info(f"{n_workers} parallel solve processes")
+    return n_workers
 
 
 def sa_features(

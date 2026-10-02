@@ -1,12 +1,13 @@
 import argparse
 import os
 import shutil
+from functools import partial
 
 import numpy as np
 
 from cases.common.pipeline import load_posterior_samples, step_path
 from cases.common.propagation import run_until_successes
-from cases.common.sa_channel import solve_sa_channel
+from cases.common.sa_channel import n_workers_from_slurm, solve_sa_channel
 from gonue import logger
 from gonue.basicutilityc import ReadInput as ri
 
@@ -26,22 +27,24 @@ def main():
     def sample_fn():
         return posterior_samples[rng.integers(0, posterior_samples.shape[0])]
 
-    def solve(row):
-        result = solve_sa_channel(
-            row,
-            steps=inp.steps,
-            dt=inp.dt,
-            residual_tolerance=inp.residual_tolerance,
-            n_feature_points=inp.n_feature_points,
-            transient=True,
-        )
-        return result
+    # A partial of a module-level function, so that it can be sent to the
+    # parallel processes
+    solve = partial(
+        solve_sa_channel,
+        steps=inp.steps,
+        dt=inp.dt,
+        residual_tolerance=inp.residual_tolerance,
+        n_feature_points=inp.n_feature_points,
+        transient=True,
+    )
 
     n_successes = (
         inp.max_n_train_solves + inp.max_n_test_solves + inp.n_val_solves
     )
     logger.info(f"Run full-model solves until {n_successes} succeed")
-    solves = run_until_successes(solve, sample_fn, n_successes)
+    solves = run_until_successes(
+        solve, sample_fn, n_successes, n_workers=n_workers_from_slurm()
+    )
     # The grid is the same for every solve
     solves["y_plus"] = solves["y_plus"][0]
 
