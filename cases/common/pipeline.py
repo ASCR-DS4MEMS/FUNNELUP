@@ -34,20 +34,30 @@ def bool_argument(value: str) -> bool:
     return flag
 
 
-def run_arguments(description: str) -> argparse.Namespace:
+def run_arguments(
+    description: str,
+    aug_modes: list[str] | None = None,
+    latent_dim: bool = False,
+) -> argparse.Namespace:
     """Parse the recipe path and the run identity (n_feat, test_solves,
-    aug).
+    aug, and latent_dim for the cases that vary it).
 
     Parameters
     ----------
     description : str
         Description of the script.
+    aug_modes : list[str] or None
+        None: --aug is true or false. Otherwise the allowed --aug values
+        (e.g. none, noise, transient).
+    latent_dim : bool
+        True: the run also takes --latent_dim.
 
     Returns
     -------
     args : argparse.Namespace
-        ``recipe`` (str), ``n_feat`` (int), ``test_solves`` (bool) and
-        ``aug`` (bool).
+        ``recipe`` (str), ``n_feat`` (int), ``test_solves`` (bool),
+        ``aug`` (bool, or str with aug_modes) and, with latent_dim,
+        ``latent_dim`` (int; None otherwise).
     """
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("recipe", help="recipe of this step")
@@ -64,23 +74,49 @@ def run_arguments(description: str) -> argparse.Namespace:
         help="true: test features from separate test solves, "
         "false: test features = train features",
     )
-    parser.add_argument(
-        "--aug",
-        type=bool_argument,
-        required=True,
-        help="true: augment the training features with synthetic points",
-    )
+    if aug_modes is None:
+        parser.add_argument(
+            "--aug",
+            type=bool_argument,
+            required=True,
+            help="true: augment the training features with synthetic points",
+        )
+    else:
+        parser.add_argument(
+            "--aug",
+            choices=aug_modes,
+            required=True,
+            help="augmentation of the training features",
+        )
+    if latent_dim:
+        parser.add_argument(
+            "--latent_dim",
+            type=int,
+            required=True,
+            help="dimension d of the embedded space",
+        )
     args = parser.parse_args()
+    if not latent_dim:
+        args.latent_dim = None
     return args
 
 
-def run_name(n_feat: int, test_solves: bool, aug: bool) -> str:
-    """Name of a training run, e.g. N_feat_200_test_solves_true_aug_false."""
+def run_name(
+    n_feat: int,
+    test_solves: bool,
+    aug: bool | str,
+    latent_dim: int | None = None,
+) -> str:
+    """Name of a training run, e.g. N_feat_200_test_solves_true_aug_false,
+    or N_feat_50_test_solves_true_aug_none_d_1 for the cases that vary the
+    latent dimension."""
     name = (
         f"N_feat_{n_feat}"
         f"_test_solves_{str(test_solves).lower()}"
         f"_aug_{str(aug).lower()}"
     )
+    if latent_dim is not None:
+        name += f"_d_{latent_dim}"
     return name
 
 
@@ -119,6 +155,38 @@ def draw_uniform(
     rng = np.random.default_rng(seed)
     samples = rng.uniform(low=low, high=high, size=(n_samples, low.shape[0]))
     return samples
+
+
+def draw_rows(samples: np.ndarray, n_samples: int, seed: int) -> np.ndarray:
+    """Seeded draw of n_samples rows of samples, with replacement (iid
+    draws from the empirical distribution of the samples).
+
+    Parameters
+    ----------
+    samples : np.ndarray
+        Samples of p_xi, e.g. MCMC samples, shape (n_available, D).
+    n_samples : int
+        Number of draws.
+    seed : int
+        Seed of the generator.
+
+    Returns
+    -------
+    draws : np.ndarray
+        Drawn rows, shape (n_samples, D).
+    """
+    rng = np.random.default_rng(seed)
+    indices = rng.integers(0, samples.shape[0], size=n_samples)
+    return samples[indices]
+
+
+def load_posterior_samples(recipe_path: str, inp) -> np.ndarray:
+    """Samples of p_xi named in a features recipe: the first
+    n_stochastic_parameters columns of the array samples_key of the npz file
+    posterior_samples_path (relative to the step folder of the recipe)."""
+    samples_file = step_path(recipe_path, inp.posterior_samples_path)
+    samples = np.load(samples_file)[inp.posterior_samples_key]
+    return samples[:, : inp.n_stochastic_parameters]
 
 
 def split_folder(split_recipe: str, split_path: str, n_feat: int) -> str:
@@ -199,8 +267,23 @@ def recipe_chain(train_recipe: str) -> dict:
     return recipes
 
 
+def flatten_solves(feature_parameters: np.ndarray) -> np.ndarray:
+    """Features of several solves as one point per row: (n_solves,
+    n_points) -> (n_solves * n_points, 1) for a scalar feature, (...,
+    n_points, n_s) -> (..., n_s) for n_s features per point."""
+    if feature_parameters.ndim == 2:
+        flat = feature_parameters.reshape(-1, 1)
+    else:
+        flat = feature_parameters.reshape(-1, feature_parameters.shape[-1])
+    return flat
+
+
 def load_training_data(
-    train_recipe: str, n_feat: int, test_solves: bool, aug: bool
+    train_recipe: str,
+    n_feat: int,
+    test_solves: bool,
+    aug: bool | str,
+    draw_stochastic_parameters=None,
 ) -> dict:
     """Features and stochastic parameters of one training run.
 
@@ -213,9 +296,16 @@ def load_training_data(
     test_solves : bool
         True: test features from the n_feat test solves. False: test
         features = recorded train features.
-    aug : bool
-        True: append augmentation_factor times as many synthetic points as
-        recorded train points to the training features.
+    aug : bool or str
+        True or "noise": append augmentation_factor times as many synthetic
+        points as recorded train points (recorded points plus uniform
+        noise). "transient": append the features of the intermediate
+        pseudo-time states of the train solves (feature_parameters_transient
+        of the split). False or "none": no augmentation.
+    draw_stochastic_parameters : callable or None
+        (n_samples, seed) -> stochastic parameters (n_samples, D), for the
+        fixed test and LBFGS pools. None: uniform draws on
+        [stochastic_low, stochastic_high] of the features recipe.
 
     Returns
     -------
@@ -223,10 +313,11 @@ def load_training_data(
         ``feature_parameters_train_recorded``,
         ``feature_parameters_train_synthetic``, ``feature_parameters_train``
         (recorded then synthetic) and ``feature_parameters_test``, each of
-        shape (n_points, 1); ``stochastic_parameters_test`` and
+        shape (n_points, n_s); ``stochastic_parameters_test`` and
         ``stochastic_parameters_lbfgs`` (fixed pools, (n, D));
-        ``stochastic_low`` and ``stochastic_high`` (D,);
-        ``n_solves_embedding`` (full-model solves used for the features).
+        ``n_solves_embedding`` (full-model solves used for the features);
+        with uniform draws, also ``stochastic_low``, ``stochastic_high``,
+        ``stochastic_mean`` and ``stochastic_std`` (D,).
     """
     recipes = recipe_chain(train_recipe)
     inp = recipes["inp_train"]
@@ -237,13 +328,13 @@ def load_training_data(
     ), f"n_feat={n_feat} is not in n_feat_list {inp_split.n_feat_list}"
     split = load_split(recipes["split"], inp_split.split_path, n_feat)
 
-    # One scalar feature per point: flatten the solves
-    feature_parameters_train = split["train"]["feature_parameters"].reshape(
-        -1, 1
+    # One point per row: flatten the solves
+    feature_parameters_train = flatten_solves(
+        split["train"]["feature_parameters"]
     )
     if test_solves:
-        feature_parameters_test = split["test"]["feature_parameters"].reshape(
-            -1, 1
+        feature_parameters_test = flatten_solves(
+            split["test"]["feature_parameters"]
         )
     else:
         # Test on the recorded train features (with held-out test xi).
@@ -251,7 +342,8 @@ def load_training_data(
         # test loss does not measure generalization over features
         feature_parameters_test = feature_parameters_train
 
-    if aug:
+    n_s = feature_parameters_train.shape[1]
+    if aug is True or aug == "noise":
         set_seed(inp.seed_augmentation)
         feature_parameters_train_synthetic = augment_features(
             feature_parameters_train,
@@ -260,11 +352,16 @@ def load_training_data(
             ),
             noise_magnitude=inp.noise_magnitude,
         )
+    elif aug == "transient":
+        # Intermediate states of the same train solves: no extra solve
+        feature_parameters_train_synthetic = flatten_solves(
+            split["train"]["feature_parameters_transient"]
+        )
+    elif aug is False or aug == "none":
+        feature_parameters_train_synthetic = np.zeros((0, n_s))
     else:
-        feature_parameters_train_synthetic = np.zeros((0, 1))
+        raise ValueError(f"Unknown augmentation {aug}")
 
-    stochastic_low = np.array(inp_features.stochastic_low)
-    stochastic_high = np.array(inp_features.stochastic_high)
     data = {
         "feature_parameters_train_recorded": feature_parameters_train,
         "feature_parameters_train_synthetic": (
@@ -275,16 +372,30 @@ def load_training_data(
             axis=0,
         ),
         "feature_parameters_test": feature_parameters_test,
-        "stochastic_parameters_test": draw_uniform(
-            stochastic_low, stochastic_high, inp.n_xi_test, inp.seed_xi_test
-        ),
-        "stochastic_parameters_lbfgs": draw_uniform(
-            stochastic_low, stochastic_high, inp.n_xi_lbfgs, inp.seed_xi_lbfgs
-        ),
-        "stochastic_low": stochastic_low,
-        "stochastic_high": stochastic_high,
         "n_solves_embedding": n_solves_embedding(n_feat, test_solves),
     }
+    if draw_stochastic_parameters is None:
+        stochastic_low = np.array(inp_features.stochastic_low)
+        stochastic_high = np.array(inp_features.stochastic_high)
+        data["stochastic_low"] = stochastic_low
+        data["stochastic_high"] = stochastic_high
+        # Moments of the uniform p_xi, to standardize xi
+        data["stochastic_mean"] = 0.5 * (stochastic_low + stochastic_high)
+        data["stochastic_std"] = (stochastic_high - stochastic_low) / np.sqrt(
+            12.0
+        )
+
+        def draw_stochastic_parameters(n_samples, seed):
+            return draw_uniform(
+                stochastic_low, stochastic_high, n_samples, seed
+            )
+
+    data["stochastic_parameters_test"] = draw_stochastic_parameters(
+        inp.n_xi_test, inp.seed_xi_test
+    )
+    data["stochastic_parameters_lbfgs"] = draw_stochastic_parameters(
+        inp.n_xi_lbfgs, inp.seed_xi_lbfgs
+    )
     return data
 
 
