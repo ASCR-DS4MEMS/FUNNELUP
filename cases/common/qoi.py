@@ -92,3 +92,41 @@ def shock_region_mask(feature_parameters: np.ndarray, half_width: int):
     faces = np.arange(n_faces)[None, :]
     mask = np.abs(faces - steepest[:, None]) <= half_width
     return mask
+
+
+def qoi_names_lorenz63(taus: list[float]) -> list[str]:
+    """Names of the Lorenz-63 QoIs: x, y and z at each time tau."""
+    names = []
+    for tau in taus:
+        for component in ["x", "y", "z"]:
+            names.append(f"{component}({tau:g})")
+    return names
+
+
+def qoi_lorenz63(
+    times: np.ndarray, states: np.ndarray, taus: list[float]
+) -> dict:
+    """QoIs of a Lorenz-63 trajectory: x, y and z at each time tau, by
+    linear interpolation in time.
+
+    Parameters
+    ----------
+    times : np.ndarray
+        Times of the trajectory, shape (n_points,).
+    states : np.ndarray
+        Trajectory (x, y, z), shape (n_points, 3).
+    taus : list[float]
+        Times of the QoIs, within [times[0], times[-1]].
+
+    Returns
+    -------
+    result : dict
+        ``qoi`` (3 * n_taus,) ordered as qoi_names_lorenz63(taus).
+    """
+    assert times[0] <= min(taus) and max(taus) <= times[-1], "tau out of range"
+    qoi = []
+    for tau in taus:
+        for i_component in range(3):
+            qoi.append(np.interp(tau, times, states[:, i_component]))
+    result = {"qoi": np.array(qoi)}
+    return result
