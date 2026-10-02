@@ -130,3 +130,50 @@ def qoi_lorenz63(
             qoi.append(np.interp(tau, times, states[:, i_component]))
     result = {"qoi": np.array(qoi)}
     return result
+
+
+def qoi_names_sa(y_plus_targets: list[float]) -> list[str]:
+    """Names of the SA channel QoIs: U+ then nu_t* at each y+."""
+    names = []
+    for field in ["U+", "nu_t*"]:
+        for y_plus in y_plus_targets:
+            names.append(f"{field}({y_plus:g})")
+    return names
+
+
+def qoi_sa(
+    y_plus: np.ndarray,
+    U_plus: np.ndarray,
+    nuT_star: np.ndarray,
+    y_plus_targets: list[float],
+) -> dict:
+    """QoIs of a converged SA channel solution: U+ and nu_t* at each target
+    y+, by linear interpolation in log(y+) on the solver grid (wall point
+    excluded).
+
+    Parameters
+    ----------
+    y_plus : np.ndarray
+        Solver grid in wall units, shape (ny,), y_plus[0] = 0 at the wall.
+    U_plus : np.ndarray
+        Mean velocity U+, shape (ny,).
+    nuT_star : np.ndarray
+        Eddy viscosity nu_t* = nu_t / (u_tau delta), shape (ny,).
+    y_plus_targets : list[float]
+        Wall distances of the QoIs, within (y_plus[1], y_plus[-1]).
+
+    Returns
+    -------
+    result : dict
+        ``qoi`` (2 * n_targets,) ordered as qoi_names_sa(y_plus_targets).
+    """
+    log_y_plus = np.log(y_plus[1:])
+    assert (
+        y_plus[1] <= min(y_plus_targets) and max(y_plus_targets) <= y_plus[-1]
+    ), "y+ out of range"
+    qoi = []
+    for field in [U_plus, nuT_star]:
+        for target in y_plus_targets:
+            qoi.append(np.interp(np.log(target), log_y_plus, field[1:]))
+    result = {"qoi": np.array(qoi)}
+    return result
