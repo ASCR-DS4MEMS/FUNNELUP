@@ -64,8 +64,8 @@ def make_objective(
     loss_fn,
     loss_weights: list[float],
     latent_dim: int,
-    min_bounds: np.ndarray,
-    max_bounds: np.ndarray,
+    min_bounds: np.ndarray | None,
+    max_bounds: np.ndarray | None,
     num_steps_adam: int,
     num_steps_lbfgs: int,
     lbfgs_num_data: int | None,
@@ -74,6 +74,9 @@ def make_objective(
     enable_mps: bool,
     enable_cuda: bool,
     activation_name: str = "tanh",
+    data_dim: int | None = None,
+    stochastic_mean: np.ndarray | None = None,
+    stochastic_std: np.ndarray | None = None,
 ):
     """Build an Optuna objective that trains one encoder per trial.
 
@@ -101,9 +104,10 @@ def make_objective(
         Weights of the loss terms.
     latent_dim : int
         Dimension of the embedding.
-    min_bounds : np.ndarray
-        Lower bounds of the decoded stochastic parameters.
-    max_bounds : np.ndarray
+    min_bounds : np.ndarray or None
+        Lower bounds of the decoded stochastic parameters. None (with
+        max_bounds None): unbounded decoder output (identity activation).
+    max_bounds : np.ndarray or None
         Upper bounds of the decoded stochastic parameters.
     num_steps_adam : int
         Number of Adamax steps.
@@ -121,12 +125,25 @@ def make_objective(
         Allow the CUDA backend.
     activation_name : str
         Hidden-layer activation.
+    data_dim : int or None
+        Dimension D of the stochastic parameters; None: from min_bounds.
+    stochastic_mean, stochastic_std : np.ndarray or None
+        Mean and standard deviation of p_xi, shape (D,): standardization of
+        xi carried by the model (None: none).
 
     Returns
     -------
     objective : callable
         Optuna objective, trial -> best test loss.
     """
+
+    assert (min_bounds is None) == (
+        max_bounds is None
+    ), "give both decoder bounds or neither"
+    if data_dim is None:
+        n_stochastic_parameters = min_bounds.shape[0]
+    else:
+        n_stochastic_parameters = data_dim
 
     def objective(trial: optuna.Trial) -> float:
         pars = sample_hyperparameters(trial)
@@ -140,15 +157,19 @@ def make_objective(
 
         set_seed(seed)
         model_kwargs = {
-            "data_dim": min_bounds.shape[0],
+            "data_dim": n_stochastic_parameters,
             "latent_dim": latent_dim,
             "hidden_units": pars["hidden_units"],
             "activation_name": activation_name,
             "loss_fn": loss_fn,
-            "final_activation_name": "bounded",
-            "min_bounds": torch.Tensor(min_bounds),
-            "max_bounds": torch.Tensor(max_bounds),
         }
+        if stochastic_mean is not None:
+            model_kwargs["stochastic_mean"] = torch.Tensor(stochastic_mean)
+            model_kwargs["stochastic_std"] = torch.Tensor(stochastic_std)
+        if min_bounds is not None:
+            model_kwargs["final_activation_name"] = "bounded"
+            model_kwargs["min_bounds"] = torch.Tensor(min_bounds)
+            model_kwargs["max_bounds"] = torch.Tensor(max_bounds)
         model = FunctionalParametersEncoder(**model_kwargs)
         model.train_model(
             train_data_loader=train_data_loader,
