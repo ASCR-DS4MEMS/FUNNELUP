@@ -16,8 +16,13 @@ set -e
 cd "$SLURM_SUBMIT_DIR"
 test -d cases || { echo "Submit from the repository root"; exit 1; }
 echo "Cores this job may use: $(python -c 'import os; print(len(os.sched_getaffinity(0)))')"
-# BNN, epistemic + aleatoric (estimate: 15 h): same steps as bnn_epistemic
-# 10 torch threads, as each HPO process (the parallel solves use 1 each)
+# BNN, epistemic + aleatoric: same steps as bnn_epistemic (estimate for
+# steps 3-4: 15 h)
+# 10 torch threads, as each HPO process
 export OMP_NUM_THREADS=10
 cd cases/bnn_aleatoric
-bash run_all.sh
+# Done on 2026-10-02 (job 18881403): input subsets and analytical embeddings
+# (cd 1.data && bash run.sh)
+# (cd 2.embed_analytical && bash run.sh)
+(cd 3.train && bash run.sh)
+(cd 4.metrics && bash run.sh)

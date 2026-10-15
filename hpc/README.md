@@ -15,12 +15,17 @@ Each log starts with the number of cores the job may use (expect 104).
    - after both halves of a case, `script_evaluate_<case>.sh` (steps 4-5);
    - independent: `script_sa_sweep.sh`, `script_bnn_epistemic.sh`,
      `script_bnn_aleatoric.sh`.
-2. When `sa_sweep` has finished: read
-   `cases/sa_channel/4.metrics/metrics/val_loss_vs_d.csv` and
-   `cases/sa_channel/5.propagation/propagation_metrics/propagation_vs_d.csv`,
-   set `latent_dim_variations` in
-   `cases/sa_channel/3.train/recipes/recipe.yml`, then
-   `sbatch hpc/script_sa_variations.sh`.
+   - not in `submit_all.sh`, submit by hand:
+     `script_bnn_epistemic_latent.sh <d>` (BNN epistemic `mse` at d = 2 to
+     5, 10, 20, 40, `cases/bnn_epistemic_latent`, steps 3-4, one job per d; needs
+     `cases/bnn_epistemic/1.data/data`).
+2. When `sa_sweep` has finished: one job per d of `latent_dim_variations`
+   (`cases/sa_channel/3.train/recipes/recipe.yml`, `[1, 2, 3]`), independent:
+   `sbatch hpc/script_sa_variations.sh 1`, `... 2`, `... 3`. Each job runs
+   HPO, training, metrics and propagation of the 8 runs at its d (n_feat 1,
+   5, 10, 50 x aug none, transient, no test solves).
+   Then `bash hpc/script_collect_sa.sh` (login node) writes
+   `results_sa_<date>.tar.gz`.
 3. When everything has finished: `bash hpc/script_collect_results.sh` (login
    node) writes `results_<date>.tar.gz` (metrics, tables, figures,
    propagation ensembles, models, HPO studies, logs) to download.
@@ -41,20 +46,19 @@ The HPC cores may be slower: compare the first logs with the estimates.
 | `train_burgers_*` (each half) | 14.5 h | 22:00 |
 | `evaluate_*` | 10 min | 0:30 |
 | `sa_sweep` | 4 h | 6:00 |
-| `sa_variations` | 15 h | 23:00 |
+| `sa_variations` (each d) | 18 h (8 runs; sweep: 6.5 h for 3) | 48:00 |
 | `bnn_epistemic` | 7 h | 11:00 |
 | `bnn_aleatoric` | 15 h | 23:00 |
+| `bnn_epistemic_latent` (each d) | 2.5-3 h (d = 2-5) | 8:00 |
 
 ## Parallelism
 
 - Lorenz-63 and Burgers: serial, 8 torch threads.
-- SA solves (step 1, step 5): one job step with all the cores
-  (`srun --exact -n 1 -c 104`), one solve process per core.
-- SA and BNN HPO: 10 processes per run sharing its Optuna study, each a job
-  step with 10 cores (`srun --exact -n 1 -c 10`).
-- `srun -n N` would start N copies of a script; `-n 1 -c N` starts one copy
-  with N cores, which is what these Python scripts need.
-- If the 10 HPO processes of a run start one after the other in the logs
-  instead of together, the job steps are waiting for memory: add a memory
-  share to the `srun` of `cases/common/hpo_parallel.sh` (e.g.
-  `--mem-per-cpu=2G`).
+- SA solves (step 1, step 5): one process per task of the job
+  (`SLURM_NPROCS`), each with one thread of every math library
+  (`cases/common/solve_launcher.sh`).
+- SA and BNN HPO: 10 processes per run sharing its Optuna study, each pinned
+  with `taskset` to its own 10 cores (`cases/common/hpo_parallel.sh`); if one
+  fails, the others are stopped.
+- No `srun` job steps: starting several steps at once failed on Kestrel
+  ("Error configuring interconnect", 2026-10-02).
