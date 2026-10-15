@@ -15,3 +15,7 @@ seed_xi_propagation: 7
 # PDF figure shows the times pdf_taus (one early, one late)
 taus: [1, 2, 5, 10, 15]
 pdf_taus: [1, 15]
+# Paper PDFs (fig_pdfs_paper.py): these N_feat, no test solves, no
+# augmentation, at the times of paper_pdf_taus
+paper_pdf_n_feat_list: [1, 5, 10, 50]
+paper_pdf_taus: [15]

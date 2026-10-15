@@ -18,7 +18,7 @@ every `xi`.
 A training run is identified by three command-line arguments:
 
 - `--n_feat <n>`: number of train full-model solves (and of test solves),
-  one of `n_feat_list` of `2.data_split` (`[1, 5, 10, 50, 200]`);
+  one of `n_feat_list` of `2.data_split` (`[1, 5, 10, 50]`);
 - `--test_solves true|false`: test features from `n_feat` separate test
   solves (embedding cost `2 * n_feat` solves), or test features = train
   features (cost `n_feat` solves; without `--aug true` the test features
@@ -41,8 +41,8 @@ step folder; `<run>` stands for `--n_feat <n> --test_solves <bool> --aug
 | 1. Full-model solves | `python gen_features.py recipes/recipe.yml` | `data_features/features.npz` (200 train, 200 test, 200 val successful solves, in this order; failed `xi` recorded) |
 | 2. Data split | `python data_split.py recipes/recipe.yml` | `data_splits/N_feat_<n>/{train,test,val}.npz` |
 | 3. HPO and training | `python hpo.py recipes/recipe.yml <run>` then `python train.py recipes/recipe.yml <run>` | `hpo/<name>/` (sqlite study, `best_params.json`), `models/<name>/` (`model_best.pt`, `test_loss.csv` with `L` and `L_inf`, `run.json`) |
-| 4. Validation metrics | `python metrics.py recipes/recipe.yml <run>`, then `python tab_val_loss.py recipes/recipe.yml` and `python fig_test_loss.py recipes/recipe.yml --n_feat 200 --test_solves true --aug false` | `metrics/<name>.json`, `metrics/val_loss_test_solves_<bool>_aug_<bool>.{csv,tex}` (4 tables), `figures/test_loss_<name>.{pdf,png}` |
-| 5. Propagation | `python propagate_reference.py recipes/recipe.yml` (once), then `python propagate_embedded.py recipes/recipe.yml <run>` and `python metrics_propagation.py recipes/recipe.yml <run>`, then `python tab_propagation.py recipes/recipe.yml` | `propagation/{full_A,full_B,collapsed,embedded_<name>}.npz`, `propagation_metrics/<name>.json`, `propagation_metrics/propagation_test_solves_<bool>_aug_<bool>.{csv,tex}` (4 tables) |
+| 4. Validation metrics | `python metrics.py recipes/recipe.yml <run>`, then `python tab_val_loss.py recipes/recipe.yml` and `python fig_test_loss.py recipes/recipe.yml --n_feat 50 --test_solves true --aug false` | `metrics/<name>.json`, `metrics/val_loss_test_solves_<bool>_aug_<bool>.{csv,tex}` (4 tables), `figures/test_loss_<name>.{pdf,png}` |
+| 5. Propagation | `python propagate_reference.py recipes/recipe.yml` (once), then `python propagate_embedded.py recipes/recipe.yml <run>`, `python metrics_propagation.py recipes/recipe.yml <run>` and `python fig_pdfs.py recipes/recipe.yml <run>` and `python fig_corner.py recipes/recipe.yml <run>`, then `python tab_propagation.py recipes/recipe.yml` | `propagation/{full_A,full_B,collapsed,embedded_<name>}.npz`, `propagation_metrics/<name>.json`, `propagation_metrics/propagation_test_solves_<bool>_aug_<bool>.{csv,tex}` (4 tables), `figures/pdfs_<name>.{pdf,png}` (QoI PDFs: full and embedded models on A), `figures/corner_<name>.{pdf,png}` (corner plots of `xi` and `xi''`); paper: `python fig_pdfs_paper.py recipes/recipe.yml` writes `figures/pdfs_vs_Nfeat_paper.{pdf,png}` (full model in black, embedded at N_feat = `paper_pdf_n_feat_list` (1, 5, 10, 50) in blue, green, cyan, red, alpha 0.5; no test solves, no augmentation) |
 
 Everything in sequence: `bash run_all.sh`.
 
@@ -50,15 +50,22 @@ Everything in sequence: `bash run_all.sh`.
 
 - Training: `num_steps_adam` Adamax steps over the training features,
   whatever their number (new `xi` drawn from `p_xi` at every step), then
-  `num_steps_lbfgs` LBFGS steps on a fixed pool of 2048 `xi` and at most
+  `num_steps_lbfgs` LBFGS steps on a fixed pool of `n_xi_lbfgs` (256) `xi` and at most
   `lbfgs_num_data` (10000) training features: a random subset, synthetic
   points included with augmentation, when there are more. The test loss uses a
-  separate fixed pool of 2048 `xi`, all of them for every test batch, so it
+  separate fixed pool of `n_xi_test` (1024) `xi`, all of them for every test batch, so it
   is deterministic; the model with the lowest test loss is `model_best.pt`
   and the HPO minimizes it. After every epoch and LBFGS step,
   `test_loss.csv` records the test loss, with `L` (`unweighted_mse_out`)
   and `L_inf` (`unweighted_linf_out`) on all test `xi` x all test features.
-- HPO (100 trials, resumable, no pruning; each trial's value is the test
+- Normalization: the chi term of the training loss is divided by
+  `E_s[Var_xi(chi)]` (variance of `chi` over the fixed LBFGS `xi`, averaged
+  over the recorded training features; in `run.json`), so a loss of 1 is about
+  that of an embedding that ignores `xi`; the recipe weight is 1. The encoder
+  standardizes `xi` with the mean and standard deviation of `p_xi` (an
+  unbounded decoder destandardizes its output); these moments are buffers of
+  the model, saved in its checkpoints.
+- HPO (`n_trials` = 50 trials, resumable, no pruning; each trial's value is the test
   loss of its `model_best.pt`): first hidden-layer width and number of hidden
   layers (widths halve at each layer, tanh), batch sizes of the features and
   of `xi`, learning rate.

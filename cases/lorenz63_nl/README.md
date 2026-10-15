@@ -41,7 +41,7 @@ step folder; `<run>` stands for `--n_feat <n> --test_solves <bool> --aug
 | 2. Data split | `python data_split.py recipes/recipe.yml` | `data_splits/N_feat_<n>/{train,test,val}.npz` |
 | 3. HPO and training | `python hpo.py recipes/recipe.yml <run>` then `python train.py recipes/recipe.yml <run>` | `hpo/<name>/` (sqlite study, `best_params.json`), `models/<name>/` (`model_best.pt`, `test_loss.csv` with `L` and `L_inf`, `run.json`) |
 | 4. Validation metrics | `python metrics.py recipes/recipe.yml <run>`, then `python tab_val_loss.py recipes/recipe.yml` and `python fig_test_loss.py recipes/recipe.yml --n_feat 50 --test_solves true --aug false` | `metrics/<name>.json`, `metrics/val_loss_test_solves_<bool>_aug_<bool>.{csv,tex}` (4 tables), `figures/test_loss_<name>.{pdf,png}` |
-| 5. Propagation | `python propagate_reference.py recipes/recipe.yml` (once), then `python propagate_embedded.py recipes/recipe.yml <run>`, `python metrics_propagation.py recipes/recipe.yml <run>` and `python fig_pdfs.py recipes/recipe.yml <run>`, `python fig_corner.py recipes/recipe.yml <run>` and `python fig_w1_tau.py recipes/recipe.yml <run>`, then `python tab_propagation.py recipes/recipe.yml` | `propagation/{full_A,full_B,collapsed,embedded_<name>}.npz`, `propagation_metrics/<name>.json`, `propagation_metrics/propagation_test_solves_<bool>_aug_<bool>.{csv,tex}` (4 tables), `figures/w1_tau_<name>.{pdf,png}` (W1 of the embedding, noise floor and collapsed input vs tau, log scale), `figures/pdfs_<name>.{pdf,png}` (QoI PDFs at `pdf_taus` = 1 and 15: full and embedded models on A), `figures/corner_<name>.{pdf,png}` (corner plots of `xi` and `xi''`) |
+| 5. Propagation | `python propagate_reference.py recipes/recipe.yml` (once), then `python propagate_embedded.py recipes/recipe.yml <run>`, `python metrics_propagation.py recipes/recipe.yml <run>` and `python fig_pdfs.py recipes/recipe.yml <run>`, `python fig_corner.py recipes/recipe.yml <run>` and `python fig_w1_tau.py recipes/recipe.yml <run>`, then `python tab_propagation.py recipes/recipe.yml` | `propagation/{full_A,full_B,collapsed,embedded_<name>}.npz`, `propagation_metrics/<name>.json`, `propagation_metrics/propagation_test_solves_<bool>_aug_<bool>.{csv,tex}` (4 tables), `figures/w1_tau_<name>.{pdf,png}` (W1 of the embedding, noise floor and collapsed input vs tau, log scale), `figures/pdfs_<name>.{pdf,png}` (QoI PDFs at `pdf_taus` = 1 and 15: full and embedded models on A), `figures/corner_<name>.{pdf,png}` (corner plots of `xi` and `xi''`); paper: `python fig_pdfs_paper.py recipes/recipe.yml` writes `figures/pdfs_vs_Nfeat_paper.{pdf,png}` (full model in black, embedded at N_feat = `paper_pdf_n_feat_list` (1, 5, 10, 50) in blue, green, cyan, red, alpha 0.5; no test solves, no augmentation; tau of `paper_pdf_taus` (15)) |
 
 Everything in sequence: `bash run_all.sh`.
 
@@ -49,7 +49,7 @@ Everything in sequence: `bash run_all.sh`.
 
 - Training: `num_steps_adam` Adamax steps over the training features,
   whatever their number (new `xi` drawn from `p_xi` at every step), then
-  `num_steps_lbfgs` LBFGS steps on a fixed pool of `n_xi_lbfgs` (1024) `xi` and at most
+  `num_steps_lbfgs` LBFGS steps on a fixed pool of `n_xi_lbfgs` (256) `xi` and at most
   `lbfgs_num_data` (10000) training features: a random subset, synthetic
   points included with augmentation, when there are more. The test loss uses a
   separate fixed pool of `n_xi_test` (1024) `xi`, all of them for every test batch, so it
