@@ -43,6 +43,19 @@ def embedded_cells(metrics: dict | None, n_qoi: int) -> list[str]:
     return cells
 
 
+def best_test_loss(hpo_path: str, name: str) -> float | None:
+    """Lowest test loss of the HPO of a run (best_params.json), None if the
+    run has no HPO."""
+    best_params_file = os.path.join(hpo_path, name, "best_params.json")
+    if not os.path.exists(best_params_file):
+        logger.warning(f"\t{best_params_file} not found, reported as n/a")
+        loss = None
+    else:
+        with open(best_params_file) as f:
+            loss = json.load(f)["best_value"]
+    return loss
+
+
 def write_propagation_tables(
     stem: str, header: list[str], tex_header: list[str], rows: list[list[str]]
 ):
@@ -167,6 +180,41 @@ def main():
                         [r"$N_{\rm feat}$"] + tex_header,
                         reference_rows + rows,
                     )
+
+    # Paper table vs d (manuscript Table 2): the runs of the paper PDFs vs d
+    # (fig_pdfs_paper.py), at N_feat = paper_n_feat, without test solves, no
+    # augmentation; one row per d, the W1 fraction per QoI and the best test
+    # loss of the HPO of the run
+    paper_n_feat = getattr(inp, "paper_n_feat", None)
+    if paper_n_feat is None:
+        logger.info("paper_n_feat not set: no paper table vs d")
+        return
+    hpo_path = step_path(
+        step_path(args.recipe, inp.train_recipe), inp_train.hpo_path
+    )
+    rows = []
+    for latent_dim in inp_train.latent_dim_variations:
+        name = run_name(paper_n_feat, False, "none", latent_dim)
+        metrics = load_metrics(metrics_path, name)
+        loss = best_test_loss(hpo_path, name)
+        rows.append(
+            [str(latent_dim)]
+            + embedded_cells(metrics, n_qoi)
+            + [single_cell(loss, number_format=".2g")]
+        )
+    stem = os.path.join(metrics_path, "propagation_vs_d_paper")
+    # csv: every column; LaTeX: d, the fraction per QoI and L_test
+    full_header = ["d"] + header + ["L_test"]
+    write_tables(full_header, full_header, rows, f"{stem}.csv", os.devnull)
+    tex_columns = [0] + list(range(2, len(full_header) - 1, 2)) + [-1]
+    write_tables(
+        [full_header[i] for i in tex_columns],
+        [r"$d$"] + tex_header + [r"$\mathcal{L}_{\rm test}$"],
+        [[row[i] for i in tex_columns] for row in rows],
+        os.devnull,
+        f"{stem}.tex",
+    )
+    logger.info(f"Saved {stem}.csv and {stem}.tex")
 
 
 if __name__ == "__main__":
