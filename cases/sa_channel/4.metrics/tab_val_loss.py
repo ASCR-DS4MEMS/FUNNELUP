@@ -62,33 +62,33 @@ def main():
     )
     logger.info(f"Saved {stem}.csv and {stem}.tex")
 
-    # Variations at the chosen d: one table per (test_solves, aug) pair, one
-    # row per n_feat
-    latent_dim = inp_train.latent_dim_variations
-    if latent_dim is None:
+    # Variations: per d, one table per (test_solves, aug) pair, one row per
+    # n_feat
+    if inp_train.latent_dim_variations is None:
         logger.info("latent_dim_variations not set: no variation tables")
         return
-    for test_solves in [True, False]:
-        for aug in AUG_MODES:
-            rows = []
-            for n_feat in recipes["inp_split"].n_feat_list:
-                name = run_name(n_feat, test_solves, aug, latent_dim)
-                # N_feat counts every solve used, test solves included
-                row = [str(n_solves_embedding(n_feat, test_solves))]
-                rows.append(row + loss_cells(metrics_path, name))
-            stem = os.path.join(
-                metrics_path,
-                f"val_loss_d_{latent_dim}"
-                f"_test_solves_{str(test_solves).lower()}_aug_{aug}",
-            )
-            write_tables(
-                ["n_feat", "L", "L_inf"],
-                [r"$N_{\rm feat}$", TEX_L, TEX_L_INF],
-                rows,
-                f"{stem}.csv",
-                f"{stem}.tex",
-            )
-            logger.info(f"Saved {stem}.csv and {stem}.tex")
+    for latent_dim in inp_train.latent_dim_variations:
+        for test_solves in inp_train.variations_test_solves:
+            for aug in AUG_MODES:
+                rows = []
+                for n_feat in recipes["inp_split"].n_feat_list:
+                    name = run_name(n_feat, test_solves, aug, latent_dim)
+                    # N_feat counts every solve used, test solves included
+                    row = [str(n_solves_embedding(n_feat, test_solves))]
+                    rows.append(row + loss_cells(metrics_path, name))
+                stem = os.path.join(
+                    metrics_path,
+                    f"val_loss_d_{latent_dim}"
+                    f"_test_solves_{str(test_solves).lower()}_aug_{aug}",
+                )
+                write_tables(
+                    ["n_feat", "L", "L_inf"],
+                    [r"$N_{\rm feat}$", TEX_L, TEX_L_INF],
+                    rows,
+                    f"{stem}.csv",
+                    f"{stem}.tex",
+                )
+                logger.info(f"Saved {stem}.csv and {stem}.tex")
 
 
 if __name__ == "__main__":

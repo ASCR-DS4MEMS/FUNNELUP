@@ -50,9 +50,15 @@ enable_mps: false
 enable_cuda: false
 
 # Latent dimension d: run.sh sweep trains d in latent_dim_sweep at n_feat 50,
-# test solves, no augmentation; after reading the step-4 and step-5 tables
-# vs d, set latent_dim_variations to the chosen d, then run.sh variations
-# trains every n_feat and (test_solves, aug) pair at that d
+# test solves, no augmentation;
+# run.sh variations then trains every n_feat, test_solves of variations_test_solves 
+# and aug mode at every d of latent_dim_variations 
 latent_dim_sweep: [1, 2, 3]
 sweep_n_feat: 50
-latent_dim_variations: null
+latent_dim_variations: [1, 2, 3]
+variations_test_solves: [false]
+# false: one HPO per run (run.sh), as in the other cases. true: the
+# variations have no HPO; train.py takes the hyperparameters of the sweep run
+# at the same d (best_params.json of
+# hpo/N_feat_<sweep_n_feat>_test_solves_true_aug_none_d_<d>)
+hpo_from_sweep: false

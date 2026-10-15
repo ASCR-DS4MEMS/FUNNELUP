@@ -43,6 +43,25 @@ def embedded_cells(metrics: dict | None, n_qoi: int) -> list[str]:
     return cells
 
 
+def write_propagation_tables(
+    stem: str, header: list[str], tex_header: list[str], rows: list[list[str]]
+):
+    """Write a propagation table: the csv with every column (W1 and its
+    fraction of the collapsed-input W1 per QoI), the LaTeX table with the
+    fractions only (tex_header: first column, then one name per QoI)."""
+    # Columns: first column, then (w1, fraction) per QoI
+    tex_columns = [0] + list(range(2, len(header), 2))
+    write_tables(header, header, rows, f"{stem}.csv", os.devnull)
+    write_tables(
+        [header[i] for i in tex_columns],
+        tex_header,
+        [[row[i] for i in tex_columns] for row in rows],
+        os.devnull,
+        f"{stem}.tex",
+    )
+    logger.info(f"Saved {stem}.csv and {stem}.tex")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Propagation tables")
     parser.add_argument("recipe", help="recipe of this step")
@@ -54,9 +73,10 @@ def main():
     qoi_names = qoi_names_sa(inp.y_plus_targets)
     n_qoi = len(qoi_names)
 
-    # LaTeX label of each QoI in the column names, e.g. U^+_{100}
+    # LaTeX label of each QoI in the column names, e.g. U^+_{100}, with
+    # braces around nu_t^* (no double subscript)
     tex_labels = []
-    for field in ["U^+", r"\nu_t^*"]:
+    for field in ["U^+", r"{\nu_t^*}"]:
         for y_plus in inp.y_plus_targets:
             tex_labels.append(f"{field}_{{{y_plus:g}}}")
     header = []
@@ -64,16 +84,14 @@ def main():
     for qoi_name, tex_label in zip(qoi_names, tex_labels):
         header.append(f"w1_{qoi_name}")
         header.append(f"fraction_w1_{qoi_name}_percent")
-        tex_header.append(f"$w_{{1}}({tex_label})$")
-        tex_header.append(f"$\\overline{{w_{{1}}}}({tex_label})$ (\\%)")
+        tex_header.append(f"$\\overline{{W_{{1}}}}({tex_label})$ (\\%)")
 
-    # Runs of the sweep (one per d), then of the variations at the chosen d
+    # Runs of the sweep (one per d)
     sweep_names = {}
     for latent_dim in inp_train.latent_dim_sweep:
         sweep_names[latent_dim] = run_name(
             inp_train.sweep_n_feat, True, "none", latent_dim
         )
-    latent_dim_variations = inp_train.latent_dim_variations
 
     # The noise floor and the collapsed input do not depend on the run:
     # read them from the first sweep run with metrics
@@ -86,11 +104,11 @@ def main():
     # Fraction of the collapsed-input W1, in percent: 0 for the floor, 100
     # for the collapsed input, by definition
     reference_rows = []
-    for reference_name, fraction in [
-        ("noise_floor", "0.00"),
-        ("collapsed", "100.00"),
+    for reference_name, reference_label, fraction in [
+        ("noise_floor", "Noise floor", "0.00"),
+        ("collapsed", "Collapsed input", "100.00"),
     ]:
-        reference_row = [reference_name]
+        reference_row = [reference_label]
         for i_qoi in range(n_qoi):
             w1 = first_metrics["errors"][reference_name]["w1"][i_qoi]
             reference_row.append(f"{w1:.3g}")
@@ -102,45 +120,53 @@ def main():
     for latent_dim in sweep_names:
         metrics = load_metrics(metrics_path, sweep_names[latent_dim])
         rows.append([str(latent_dim)] + embedded_cells(metrics, n_qoi))
-    stem = os.path.join(metrics_path, "propagation_vs_d")
-    write_tables(
+    write_propagation_tables(
+        os.path.join(metrics_path, "propagation_vs_d"),
         ["d"] + header,
         [r"$d$"] + tex_header,
         reference_rows + rows,
-        f"{stem}.csv",
-        f"{stem}.tex",
     )
-    logger.info(f"Saved {stem}.csv and {stem}.tex")
 
-    # Variations at the chosen d: one table per (test_solves, aug) pair, one
-    # row per n_feat
-    if latent_dim_variations is None:
+    # Variations: per d, one table per (test_solves, aug) pair, one row per
+    # n_feat
+    if inp_train.latent_dim_variations is None:
         logger.info("latent_dim_variations not set: no variation tables")
         return
-    for test_solves in [True, False]:
-        for aug in AUG_MODES:
-            rows = []
-            for n_feat in recipes["inp_split"].n_feat_list:
-                name = run_name(
-                    n_feat, test_solves, aug, latent_dim_variations
+    # d of the paper tables vs N_feat (None: none)
+    paper_latent_dim = getattr(inp, "paper_latent_dim", None)
+    for latent_dim in inp_train.latent_dim_variations:
+        for test_solves in inp_train.variations_test_solves:
+            for aug in AUG_MODES:
+                rows = []
+                for n_feat in recipes["inp_split"].n_feat_list:
+                    name = run_name(n_feat, test_solves, aug, latent_dim)
+                    metrics = load_metrics(metrics_path, name)
+                    # N_feat counts every solve used, test solves included
+                    row = [str(n_solves_embedding(n_feat, test_solves))]
+                    rows.append(row + embedded_cells(metrics, n_qoi))
+                stem = os.path.join(
+                    metrics_path,
+                    f"propagation_d_{latent_dim}"
+                    f"_test_solves_{str(test_solves).lower()}_aug_{aug}",
                 )
-                metrics = load_metrics(metrics_path, name)
-                # N_feat counts every solve used, test solves included
-                row = [str(n_solves_embedding(n_feat, test_solves))]
-                rows.append(row + embedded_cells(metrics, n_qoi))
-            stem = os.path.join(
-                metrics_path,
-                f"propagation_d_{latent_dim_variations}"
-                f"_test_solves_{str(test_solves).lower()}_aug_{aug}",
-            )
-            write_tables(
-                ["n_feat"] + header,
-                [r"$N_{\rm feat}$"] + tex_header,
-                reference_rows + rows,
-                f"{stem}.csv",
-                f"{stem}.tex",
-            )
-            logger.info(f"Saved {stem}.csv and {stem}.tex")
+                stems = [stem]
+                # Paper tables: at paper_latent_dim, without test solves,
+                # propagation_vs_Nfeat (no augmentation) and
+                # propagation_vs_Nfeat_transient
+                if latent_dim == paper_latent_dim and not test_solves:
+                    suffix = "" if aug == "none" else f"_{aug}"
+                    stems.append(
+                        os.path.join(
+                            metrics_path, f"propagation_vs_Nfeat{suffix}"
+                        )
+                    )
+                for stem in stems:
+                    write_propagation_tables(
+                        stem,
+                        ["n_feat"] + header,
+                        [r"$N_{\rm feat}$"] + tex_header,
+                        reference_rows + rows,
+                    )
 
 
 if __name__ == "__main__":

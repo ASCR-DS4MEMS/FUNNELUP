@@ -3,7 +3,8 @@ set -e
 source ../../common/solve_launcher.sh
 # bash run.sh sweep: full-model ensembles, then the embedded runs of the d
 # sweep (see 3.train/run.sh)
-# bash run.sh variations: embedded runs of every run at latent_dim_variations
+# bash run.sh variations [d]: embedded runs of every run at every d of
+# latent_dim_variations (or only at d)
 stage=$1
 run_one() {
     $SOLVE_LAUNCHER python propagate_embedded.py recipes/recipe.yml "$@"
@@ -17,18 +18,28 @@ if [ "$stage" = "sweep" ]; then
         run_one --n_feat 50 --test_solves true --aug none --latent_dim $d
     done
 elif [ "$stage" = "variations" ]; then
-    d=$(python -c "import yaml; print(yaml.safe_load(open('../3.train/recipes/recipe.yml'))['latent_dim_variations'])")
-    if [ "$d" = "None" ]; then
+    # Every d of latent_dim_variations, or only the d given as second
+    # argument (bash run.sh variations 2)
+    if [ -n "$2" ]; then
+        ds=$2
+    else
+        ds=$(python -c "import yaml; print(' '.join(str(d) for d in yaml.safe_load(open('../3.train/recipes/recipe.yml'))['latent_dim_variations'] or []))")
+    fi
+    if [ -z "$ds" ]; then
         echo "Set latent_dim_variations in 3.train/recipes/recipe.yml first"
         exit 1
     fi
-    for n_feat in 1 5 10 50; do
-        for test_solves in true false; do
-            for aug in none transient; do
-                if [ "$n_feat $test_solves $aug" = "50 true none" ]; then
-                    continue
-                fi
-                run_one --n_feat $n_feat --test_solves $test_solves --aug $aug --latent_dim $d
+    # test_solves values of the variations (variations_test_solves)
+    test_solves_list=$(python -c "import yaml; print(' '.join(str(t).lower() for t in yaml.safe_load(open('../3.train/recipes/recipe.yml'))['variations_test_solves']))")
+    for d in $ds; do
+        for n_feat in 1 5 10 50; do
+            for test_solves in $test_solves_list; do
+                for aug in none transient; do
+                    if [ "$n_feat $test_solves $aug" = "50 true none" ]; then
+                        continue
+                    fi
+                    run_one --n_feat $n_feat --test_solves $test_solves --aug $aug --latent_dim $d
+                done
             done
         done
     done
