@@ -47,8 +47,8 @@ def conditional_average(
     inds = np.digitize(x, x_bins)
 
     # Linear-interpolation weights
-    a = np.abs(y - x_bins[inds - 1])
-    b = np.abs(y - x_bins[inds])
+    a = np.abs(x - x_bins[inds - 1])
+    b = np.abs(x - x_bins[inds])
     c = a + b
     a = a / c
     b = b / c
