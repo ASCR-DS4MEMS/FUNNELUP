@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from gonue.simulators.lorenz63 import Linear_L63_Simulator
+from funnelup.simulators.lorenz63 import Linear_L63_Simulator
 
 
 class FailingSolver:

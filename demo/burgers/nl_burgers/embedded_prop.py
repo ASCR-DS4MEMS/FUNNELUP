@@ -6,7 +6,7 @@ from prettyPlot.plotting import *
 from prettyPlot.progressBar import print_progress_bar
 from scipy.interpolate import CubicSpline
 
-from gonue.simulators.burgers import NonLinear_Burgers_Simulator
+from funnelup.simulators.burgers import NonLinear_Burgers_Simulator
 
 
 def plot_pdf(values, bandwidth=None):

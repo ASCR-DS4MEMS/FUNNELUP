@@ -19,13 +19,13 @@ from cases.common.pipeline import (
     step_path,
 )
 from cases.common.seeding import set_seed
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
-from gonue.functions.burgers import NonLinearBurgers_RHS
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.functions.burgers import NonLinearBurgers_RHS
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerDistribution,
 )
-from gonue.model.functional_encoder import FunctionalParametersEncoder
+from funnelup.model.functional_encoder import FunctionalParametersEncoder
 
 
 def main():

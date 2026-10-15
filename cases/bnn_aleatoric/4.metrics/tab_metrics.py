@@ -4,8 +4,8 @@ import os
 
 from cases.common.pipeline import step_path
 from cases.common.tables import single_cell, write_tables
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
 
 ERRORS = ["mse_mean", "mse_std", "w1"]
 

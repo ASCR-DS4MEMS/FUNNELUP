@@ -6,8 +6,8 @@ from prettyPlot.plotting import plt, pretty_labels, pretty_legend
 
 from cases.common.pipeline import run_arguments, run_name, step_path
 from cases.common.qoi import QOI_NAMES_BURGERS
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
 
 
 def successful_qoi(propagation_path: str, ensemble_name: str) -> np.ndarray:

@@ -6,7 +6,7 @@ from embedding import make_posterior
 from prettyPlot.plotting import *
 from prettyPlot.progressBar import print_progress_bar
 
-from gonue.simulators.lorenz63 import Linear_L63_Simulator
+from funnelup.simulators.lorenz63 import Linear_L63_Simulator
 
 
 def plot_pdf(values, bandwidth=None):

@@ -1,6 +1,6 @@
 import torch
 
-from gonue import logger
+from funnelup import logger
 
 from .polynomial import torch_polyval
 

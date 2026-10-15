@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gonue"
+name = "funnelup"
 version = "0.1.0"
-description = "Goal-oriented Neural Uncertainty Embedding"
+description = "Fewer Uncertain inputs via Non-intrusive Neural Embedding of Local intermediate quantities, for Uncertainty Propagation"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
 dependencies = [

@@ -3,7 +3,7 @@
 Lorenz-63 system with a closure term `(w1 + w2) * y` added to dy/dt (the
 intermediate quantity `chi`), `xi = (w1, w2) ~ U(0, 0.25)^2`, from
 `(x, y, z) = (1, 1, 1)` over `t in [0, 15]` (`Linear_L63_Simulator` in
-`gonue/simulators/lorenz63.py`, CVODE). The embedding compresses `xi` (D = 2)
+`funnelup/simulators/lorenz63.py`, CVODE). The embedding compresses `xi` (D = 2)
 to d = 1. The features are y along the trajectory, at 301 equally spaced
 times (`compute_feature_parameters`); the QoIs are computed by
 `qoi_lorenz63` in `cases/common/qoi.py`.

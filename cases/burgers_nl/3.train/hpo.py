@@ -16,13 +16,13 @@ from cases.common.pipeline import (
     run_name,
     step_path,
 )
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
-from gonue.functions.burgers import NonLinearBurgers_RHS
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.functions.burgers import NonLinearBurgers_RHS
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerDistribution,
 )
-from gonue.model.hyper_opt import run_study
+from funnelup.model.hyper_opt import run_study
 
 
 def main():

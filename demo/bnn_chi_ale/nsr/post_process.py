@@ -21,14 +21,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
-from gonue.functions.bnn_chi import inv_scale_input
-from gonue.functions.bnn_chi_ale import (
+from funnelup.functions.bnn_chi import inv_scale_input
+from funnelup.functions.bnn_chi_ale import (
     BNN_CHI_ALE,
     N_HIDDEN,
     N_OUTPUT,
     N_PARAMS,
 )
-from gonue.utils.conditional_average import conditional_average
+from funnelup.utils.conditional_average import conditional_average
 
 _DEMO_DIR = os.path.dirname(__file__)
 

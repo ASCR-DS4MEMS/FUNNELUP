@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 
-from gonue.functions.lorenz63 import LinearLorenz63_RHS, NonLinearLorenz63_RHS
+from funnelup.functions.lorenz63 import LinearLorenz63_RHS, NonLinearLorenz63_RHS
 
 
 def test_simple_l63_lin(N=100):

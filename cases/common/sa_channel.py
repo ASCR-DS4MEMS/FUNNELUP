@@ -4,11 +4,11 @@ import numpy as np
 from channelrans1d.rans import RANSSolver
 
 from cases.common.qoi import qoi_sa
-from gonue import logger
+from funnelup import logger
 
 # Order of the stochastic parameters xi (first columns of the MCMC samples)
 SA_PARAMETER_NAMES = ["sigmav", "cb1", "cb2", "cw2", "cw3"]
-# Same Re_tau as gonue.functions.sa.SpalartAllmaras_RHS in steps 3 and 4
+# Same Re_tau as funnelup.functions.sa.SpalartAllmaras_RHS in steps 3 and 4
 RE_TAU_ROUND = 5200
 # Augmentation of the training features (--aug): none, or the intermediate
 # pseudo-time states of the solves. No noise augmentation: noisy points leave

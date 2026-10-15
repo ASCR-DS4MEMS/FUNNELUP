@@ -4,13 +4,13 @@ import tempfile
 import numpy as np
 import torch
 
-from gonue.functions.burgers import NonLinearBurgers_RHS
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup.functions.burgers import NonLinearBurgers_RHS
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerArray,
 )
-from gonue.model.functional_encoder import FunctionalParametersEncoder
-from gonue.model.loss import mse_loss
-from gonue.utils.torch_utils import load_model
+from funnelup.model.functional_encoder import FunctionalParametersEncoder
+from funnelup.model.loss import mse_loss
+from funnelup.utils.torch_utils import load_model
 
 
 def test_train_model():

@@ -6,8 +6,8 @@ import torch
 
 from cases.common.data_loaders import make_data_loader
 from cases.common.seeding import set_seed
-from gonue.model.functional_encoder import FunctionalParametersEncoder
-from gonue.utils.torch_utils import load_model
+from funnelup.model.functional_encoder import FunctionalParametersEncoder
+from funnelup.utils.torch_utils import load_model
 
 # Ranges narrowed around the best trials of the first Burgers HPO (n_feat 1
 # and 5, 50 trials each); the previous ranges are commented next to them

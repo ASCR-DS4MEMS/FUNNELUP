@@ -7,13 +7,13 @@ from embedding import make_input_parameters, make_posterior
 from prettyPlot.plotting import *
 from sklearn.model_selection import train_test_split
 
-from gonue.functions.polynomial import Poly_RHS
-from gonue.functions.sa import SpalartAllmaras_RHS
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup.functions.polynomial import Poly_RHS
+from funnelup.functions.sa import SpalartAllmaras_RHS
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerArray,
 )
-from gonue.model.functional_encoder import FunctionalParametersEncoder
-from gonue.utils.torch_utils import load_model
+from funnelup.model.functional_encoder import FunctionalParametersEncoder
+from funnelup.utils.torch_utils import load_model
 
 
 def read_test_loss(log_folder="train_log"):

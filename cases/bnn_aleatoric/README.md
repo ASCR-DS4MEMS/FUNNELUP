@@ -5,7 +5,7 @@ no state equation and no forward model to propagate through. The intermediate
 quantity `chi` is the output of a Bayesian neural network with a mean head
 and an aleatoric (sigma) head sharing their hidden layers (bestLRM10D, 10
 inputs, 4 hidden layers of 20; `BNN_CHI_ALE` in
-`gonue/functions/bnn_chi_ale.py`): `chi = mu_phys + w_ale *
+`funnelup/functions/bnn_chi_ale.py`): `chi = mu_phys + w_ale *
 softplus(sigma_head) / OTPT_SCALE`. The uncertain input `xi` has D = 1523
 parameters (shared hidden weights 1480, mu-head and sigma-head output layers
 21 each, `w_ale`), with a mean-field Gaussian (`make_joint_posterior`; `w_ale

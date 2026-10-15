@@ -8,7 +8,7 @@ from prettyPlot.progressBar import print_progress_bar
 from sklearn import preprocessing
 from sklearn.model_selection import train_test_split
 
-from gonue import logger
+from funnelup import logger
 
 
 class CustomScaler:

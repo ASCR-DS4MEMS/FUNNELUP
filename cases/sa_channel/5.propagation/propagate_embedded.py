@@ -18,8 +18,8 @@ from cases.common.sa_channel import (
     n_workers_from_slurm,
     solve_sa_channel,
 )
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
 
 
 def main():

@@ -10,8 +10,8 @@ from cases.common.pipeline import (
     step_path,
 )
 from cases.common.sa_channel import AUG_MODES
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
 
 
 def main():

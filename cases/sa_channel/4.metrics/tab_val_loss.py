@@ -10,8 +10,8 @@ from cases.common.pipeline import (
 )
 from cases.common.sa_channel import AUG_MODES
 from cases.common.tables import single_cell, write_tables
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
 
 TEX_L = r"$\mathcal{L}$"
 TEX_L_INF = r"$\mathcal{L}_{\infty}$"

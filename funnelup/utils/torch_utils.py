@@ -6,8 +6,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from gonue import logger
-from gonue.model.loss import moment_match_loss, mse_loss, wass_loss
+from funnelup import logger
+from funnelup.model.loss import moment_match_loss, mse_loss, wass_loss
 
 
 def to_logable(value):

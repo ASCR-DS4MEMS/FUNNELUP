@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 
-from gonue.functions.burgers import LinearBurgers_RHS, NonLinearBurgers_RHS
+from funnelup.functions.burgers import LinearBurgers_RHS, NonLinearBurgers_RHS
 
 
 def test_simple_burgers_lin(N=100):

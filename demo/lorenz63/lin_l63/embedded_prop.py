@@ -6,7 +6,7 @@ from prettyPlot.plotting import *
 from prettyPlot.progressBar import print_progress_bar
 from scipy.interpolate import CubicSpline
 
-from gonue.simulators.lorenz63 import Linear_L63_Simulator
+from funnelup.simulators.lorenz63 import Linear_L63_Simulator
 
 
 def plot_pdf(values, bandwidth=None):
@@ -55,7 +55,7 @@ def propagate_uncertainty(n=1000):
     w_enc = encoding[f"w_{n}"]
     w_dec = encoding[f"dec_w_{n}"]
 
-    from gonue.simulators.lorenz63 import Linear_L63_Simulator
+    from funnelup.simulators.lorenz63 import Linear_L63_Simulator
 
     sim = Linear_L63_Simulator()
     qoi = []

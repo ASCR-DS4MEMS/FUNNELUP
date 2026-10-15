@@ -12,8 +12,8 @@ fluctuation v = (w - w_mean) / sigma ~ N(0, I).
 import torch
 import torch.nn as nn
 
-from gonue import logger
-from gonue.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical
+from funnelup import logger
+from funnelup.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical
 
 
 class BNN_CHI_Fluctuation(nn.Module):

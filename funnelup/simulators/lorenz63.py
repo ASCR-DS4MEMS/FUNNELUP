@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from sksundae.cvode import CVODE
 
-from gonue import logger
+from funnelup import logger
 
 
 class Base_L63_Simulator(ABC):

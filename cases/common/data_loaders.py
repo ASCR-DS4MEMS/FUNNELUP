@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 
-from gonue import logger
+from funnelup import logger
 
 
 def make_data_loader(

@@ -2,9 +2,9 @@ import os
 
 import torch
 
-from gonue.model.functional_encoder import FunctionalParametersEncoder
-from gonue.model.loss import mse_loss
-from gonue.utils.torch_utils import find_best_checkpoint, save_model
+from funnelup.model.functional_encoder import FunctionalParametersEncoder
+from funnelup.model.loss import mse_loss
+from funnelup.utils.torch_utils import find_best_checkpoint, save_model
 
 
 def _write_test_loss(log_folder, rows):

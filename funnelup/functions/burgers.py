@@ -1,6 +1,6 @@
 import torch
 
-from gonue import logger
+from funnelup import logger
 
 
 class LinearBurgers_RHS(torch.nn.Module):

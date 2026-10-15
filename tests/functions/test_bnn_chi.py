@@ -1,4 +1,4 @@
-"""Tests for gonue/functions/bnn_chi.py.
+"""Tests for funnelup/functions/bnn_chi.py.
 
 All tests are TF-free: they use synthetic weights computed by hand so that
 the expected output can be verified with plain numpy.
@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 import torch
 
-from gonue.functions.bnn_chi import (
+from funnelup.functions.bnn_chi import (
     BNN_CHI,
     _n_weights,
     compute_lrm,

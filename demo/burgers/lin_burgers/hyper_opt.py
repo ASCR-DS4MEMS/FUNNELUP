@@ -1,6 +1,6 @@
 """
 Optuna hyperparameter optimization for the linear Burgers embedding, at
-fixed latent dimension and loss weights (see gonue.model.hyper_opt for the
+fixed latent dimension and loss weights (see funnelup.model.hyper_opt for the
 search space).
 
 Run: python hyper_opt.py
@@ -14,12 +14,12 @@ import torch
 from embedding import make_input_parameters, make_posterior
 from sklearn.model_selection import train_test_split
 
-from gonue.functions.burgers import LinearBurgers_RHS
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup.functions.burgers import LinearBurgers_RHS
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerArray,
 )
-from gonue.model.hyper_opt import make_objective, run_study
-from gonue.model.loss import mse_loss
+from funnelup.model.hyper_opt import make_objective, run_study
+from funnelup.model.loss import mse_loss
 
 # Fixed settings, matching embedding.py
 LATENT_DIM = 1

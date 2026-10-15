@@ -1,6 +1,6 @@
 import optuna
 
-from gonue.model.hyper_opt import sample_hyperparameters
+from funnelup.model.hyper_opt import sample_hyperparameters
 
 POWERS_32_1024 = {32, 64, 128, 256, 512, 1024}
 POWERS_32_2048 = POWERS_32_1024 | {2048}
@@ -37,7 +37,7 @@ def quadratic_objective(trial):
 
 
 def run_three_trials(storage_folder):
-    from gonue.model.hyper_opt import run_study
+    from funnelup.model.hyper_opt import run_study
 
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     run_study(
@@ -77,7 +77,7 @@ def test_run_study_shared_by_processes(tmp_path):
 
 def test_run_study_uses_given_sampler(tmp_path):
     """Two studies with the same seeded sampler draw the same trials."""
-    from gonue.model.hyper_opt import run_study
+    from funnelup.model.hyper_opt import run_study
 
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     params = []

@@ -1,6 +1,6 @@
 import torch
 
-from gonue import logger
+from funnelup import logger
 
 
 def torch_polyval(coeffs: torch.Tensor, x: torch.Tensor) -> torch.Tensor:

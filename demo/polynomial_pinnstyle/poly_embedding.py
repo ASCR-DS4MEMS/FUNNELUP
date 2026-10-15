@@ -13,11 +13,11 @@ import numpy as np
 import torch
 from sklearn.model_selection import train_test_split
 
-from gonue.functions.polynomial import Poly_RHS
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup.functions.polynomial import Poly_RHS
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerArray,
 )
-from gonue.model.functional_encoder import FunctionalParametersEncoder
+from funnelup.model.functional_encoder import FunctionalParametersEncoder
 
 DTYPE = torch.float64
 

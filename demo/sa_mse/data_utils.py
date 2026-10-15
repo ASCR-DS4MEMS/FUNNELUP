@@ -4,7 +4,7 @@ import pickle
 import numpy as np
 from prettyPlot.progressBar import print_progress_bar
 
-from gonue import logger
+from funnelup import logger
 
 
 def from_param_to_surrogate_data(X_data):

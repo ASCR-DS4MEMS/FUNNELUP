@@ -4,7 +4,7 @@ from pathlib import Path
 
 class ConditionalFormatter(logging.Formatter):
     def format(self, record):
-        self._style._fmt = "%(asctime)s [%(levelname)s] gonue: %(message)s"
+        self._style._fmt = "%(asctime)s [%(levelname)s] funnelup: %(message)s"
         return super().format(record)
 
 

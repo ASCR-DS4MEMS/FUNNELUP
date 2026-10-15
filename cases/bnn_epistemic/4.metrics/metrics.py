@@ -17,9 +17,9 @@ from cases.bnn_common.metrics import (
 )
 from cases.bnn_common.training import method_arguments
 from cases.common.pipeline import step_path
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
-from gonue.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical
 
 
 def main():

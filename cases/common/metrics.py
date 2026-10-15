@@ -3,7 +3,7 @@ import torch
 from scipy.stats import wasserstein_distance
 
 from cases.common.data_loaders import make_data_loader
-from gonue.model.loss import mse_loss
+from funnelup.model.loss import mse_loss
 
 
 def coverage(features_visited: np.ndarray, features_train: np.ndarray) -> dict:

@@ -12,8 +12,8 @@ from cases.common.pipeline import (
     step_path,
 )
 from cases.common.qoi import QOI_NAMES_BURGERS, shock_region_mask
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
 
 
 def successful(ensemble: dict, key: str) -> np.ndarray:

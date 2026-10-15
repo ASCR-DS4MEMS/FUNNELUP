@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 
-from gonue import logger
+from funnelup import logger
 
 
 class StochasticParametersSamplerArray(torch.nn.Module):

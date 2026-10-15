@@ -1,6 +1,6 @@
 import torch
 
-from gonue import logger
+from funnelup import logger
 
 
 class SpalartAllmaras_RHS(torch.nn.Module):

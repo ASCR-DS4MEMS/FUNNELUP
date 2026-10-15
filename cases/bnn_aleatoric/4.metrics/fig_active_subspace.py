@@ -7,7 +7,7 @@ from cases.bnn_common.embeddings import AS_SCALARIZATIONS
 from cases.bnn_common.figures import plot_active_subspaces
 from cases.bnn_common.parameters import aleatoric_parameter_labels
 from cases.common.pipeline import step_path
-from gonue.basicutilityc import ReadInput as ri
+from funnelup.basicutilityc import ReadInput as ri
 
 
 def main():

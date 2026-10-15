@@ -1,6 +1,6 @@
 import numpy as np
 
-from gonue.simulators.burgers import Linear_Burgers_Simulator
+from funnelup.simulators.burgers import Linear_Burgers_Simulator
 
 
 def test_compute_feature_parameters():

@@ -6,8 +6,8 @@ from matplotlib.ticker import MaxNLocator
 from prettyPlot.plotting import plt, pretty_labels, pretty_legend
 
 from cases.bnn_common.parameters import INPUT_NAMES
-from gonue import logger
-from gonue.utils.conditional_average import conditional_average
+from funnelup import logger
+from funnelup.utils.conditional_average import conditional_average
 
 # Number of bins of the conditional averages (as in demo/bnn_chi)
 N_BINS = 250

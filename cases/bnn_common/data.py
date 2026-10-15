@@ -3,7 +3,7 @@ import os
 import numpy as np
 
 from cases.common.pipeline import step_path
-from gonue.basicutilityc import ReadInput as ri
+from funnelup.basicutilityc import ReadInput as ri
 
 
 def load_data(data_recipe: str) -> dict:

@@ -11,9 +11,9 @@ import os
 import numpy as np
 import torch
 
-from gonue.functions.bnn_chi import inv_scale_output_lrm
-from gonue.functions.bnn_chi_ale import BNN_CHI_ALE
-from gonue.utils.active_subspace import (
+from funnelup.functions.bnn_chi import inv_scale_output_lrm
+from funnelup.functions.bnn_chi_ale import BNN_CHI_ALE
+from funnelup.utils.active_subspace import (
     Scalarization,
     compute_active_subspace_gradients,
 )

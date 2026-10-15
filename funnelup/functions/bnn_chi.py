@@ -12,7 +12,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from gonue import logger
+from funnelup import logger
 
 # -- Input scaler constants (RobustScaler)
 # x_scaled = (x_physical - INPT_CENTER) / INPT_SCALE

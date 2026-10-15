@@ -16,12 +16,12 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
-from gonue.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerDistribution,
 )
-from gonue.model.functional_encoder import FunctionalParametersEncoder
-from gonue.model.loss import moment_match_loss
+from funnelup.model.functional_encoder import FunctionalParametersEncoder
+from funnelup.model.loss import moment_match_loss
 
 # ── configuration ─────────────────────────────────────────────────────────────
 POSTERIOR_PATH = os.path.join(

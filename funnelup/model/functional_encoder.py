@@ -11,16 +11,16 @@ import torch.nn as nn
 import torch.nn.functional as F
 from prettyPlot.progressBar import print_progress_bar
 
-from gonue import logger
-from gonue.functions.polynomial import Poly_RHS
-from gonue.functions.sa import SpalartAllmaras_RHS
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup import logger
+from funnelup.functions.polynomial import Poly_RHS
+from funnelup.functions.sa import SpalartAllmaras_RHS
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerArray,
     StochasticParametersSamplerDistribution,
 )
-from gonue.model.blocks import *
-from gonue.model.loss import *
-from gonue.utils.torch_utils import (
+from funnelup.model.blocks import *
+from funnelup.model.loss import *
+from funnelup.utils.torch_utils import (
     find_best_checkpoint,
     get_device_type,
     get_num_parameters,

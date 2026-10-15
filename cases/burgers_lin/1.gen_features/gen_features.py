@@ -6,9 +6,9 @@ import numpy as np
 
 from cases.common.pipeline import step_path
 from cases.common.propagation import run_until_successes
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
-from gonue.simulators.burgers import Linear_Burgers_Simulator
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.simulators.burgers import Linear_Burgers_Simulator
 
 
 def main():

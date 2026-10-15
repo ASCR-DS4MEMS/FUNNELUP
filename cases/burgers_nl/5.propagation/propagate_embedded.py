@@ -13,9 +13,9 @@ from cases.common.pipeline import (
 )
 from cases.common.propagation import run_ensemble
 from cases.common.qoi import qoi_burgers
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
-from gonue.simulators.burgers import NonLinear_Burgers_Simulator
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.simulators.burgers import NonLinear_Burgers_Simulator
 
 
 def main():

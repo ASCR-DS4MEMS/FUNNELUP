@@ -7,9 +7,9 @@ import numpy as np
 from cases.common.pipeline import draw_uniform, recipe_chain, step_path
 from cases.common.propagation import run_ensemble
 from cases.common.qoi import qoi_lorenz63
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
-from gonue.simulators.lorenz63 import Linear_L63_Simulator
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.simulators.lorenz63 import Linear_L63_Simulator
 
 
 def main():

@@ -10,13 +10,13 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 
-from gonue.functions.bnn_chi import (
+from funnelup.functions.bnn_chi import (
     _OTPT_SCALE,
     BNN_CHI,
     inv_scale_input,
     inv_scale_output_lrm,
 )
-from gonue.utils.conditional_average import conditional_average
+from funnelup.utils.conditional_average import conditional_average
 
 # -- configuration
 POSTERIOR_PATH = os.path.join(

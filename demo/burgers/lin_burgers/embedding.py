@@ -7,16 +7,16 @@ from prettyPlot.plotting import *
 from prettyPlot.progressBar import *
 from sklearn.model_selection import train_test_split
 
-from gonue.functions.burgers import LinearBurgers_RHS, NonLinearBurgers_RHS
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup.functions.burgers import LinearBurgers_RHS, NonLinearBurgers_RHS
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerArray,
 )
-from gonue.model.functional_encoder import (
+from funnelup.model.functional_encoder import (
     FunctionalParametersEncoder,
     mse_loss,
 )
-from gonue.simulators.burgers import Linear_Burgers_Simulator
-from gonue.utils.torch_utils import load_model
+from funnelup.simulators.burgers import Linear_Burgers_Simulator
+from funnelup.utils.torch_utils import load_model
 
 
 def make_posterior(n=10000):

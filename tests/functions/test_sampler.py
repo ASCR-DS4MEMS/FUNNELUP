@@ -1,6 +1,6 @@
 import numpy as np
 
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerArray,
 )
 

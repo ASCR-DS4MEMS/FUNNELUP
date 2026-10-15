@@ -19,7 +19,7 @@ import os
 
 import numpy as np
 
-from gonue.functions.bnn_chi import BNN_CHI, _n_weights
+from funnelup.functions.bnn_chi import BNN_CHI, _n_weights
 
 # ── configuration ─────────────────────────────────────────────────────────────
 POSTERIOR_PATH = os.path.join(

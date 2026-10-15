@@ -2,7 +2,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
-from gonue import logger
+from funnelup import logger
 
 
 def try_solve(solve_fn, row: np.ndarray) -> tuple[dict | None, str | None]:

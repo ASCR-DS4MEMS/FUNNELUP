@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 
-from gonue.functions.sa import SpalartAllmaras_RHS
+from funnelup.functions.sa import SpalartAllmaras_RHS
 
 
 def test_simple_sa():

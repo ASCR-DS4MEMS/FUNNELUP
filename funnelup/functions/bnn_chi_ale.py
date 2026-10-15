@@ -16,7 +16,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from gonue.functions.bnn_chi import (
+from funnelup.functions.bnn_chi import (
     _OTPT_SCALE,
     BNN_CHI,
     inv_scale_output_lrm_torch,

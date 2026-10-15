@@ -14,9 +14,9 @@ from cases.bnn_common.figures import (
 from cases.bnn_common.parameters import aleatoric_parameter_labels
 from cases.bnn_common.training import method_arguments
 from cases.common.pipeline import step_path
-from gonue.basicutilityc import ReadInput as ri
-from gonue.functions.bnn_chi import inv_scale_input
-from gonue.functions.bnn_chi_ale import BNN_CHI_ALE
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.functions.bnn_chi import inv_scale_input
+from funnelup.functions.bnn_chi_ale import BNN_CHI_ALE
 
 
 def main():

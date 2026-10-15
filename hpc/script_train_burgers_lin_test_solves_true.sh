@@ -9,7 +9,7 @@
 #SBATCH --output=hpc/logs/%x-%j.out
 
 module load conda
-conda activate /projects/ds4mems/mhassana/condaEnvs/gonue_paper_clean
+conda activate /projects/ds4mems/mhassana/condaEnvs/funnelup_paper_clean
 
 # Submit from the repository root: sbatch hpc/<script>
 set -e

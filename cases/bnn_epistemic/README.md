@@ -4,7 +4,7 @@ A static application of the embedding, outside the theory of Sec. 4: there is
 no state equation and no forward model to propagate through. The intermediate
 quantity `chi` is the output of a Bayesian neural network (bestLRM10D,
 10 inputs, 4 hidden layers of 20, physical `chi_SFS` through
-`BNN_CHI_Physical` in `gonue/functions/bnn_chi.py`). The uncertain input `xi`
+`BNN_CHI_Physical` in `funnelup/functions/bnn_chi.py`). The uncertain input `xi`
 is its D = 1501 weights, with a mean-field Gaussian posterior
 (`bnn_utils/bestLRM10D_posterior.npz`); the features are the network inputs
 (`bnn_utils/Scaled_March16_KmeansOutput_AllCase_lrmScale_10D.npz`, 881 MB, not

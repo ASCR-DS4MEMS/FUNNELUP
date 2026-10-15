@@ -4,7 +4,7 @@ import numpy as np
 from prettyPlot.plotting import *
 from scipy.optimize import root
 
-from gonue import logger
+from funnelup import logger
 
 
 class Base_Burgers_Simulator(ABC):

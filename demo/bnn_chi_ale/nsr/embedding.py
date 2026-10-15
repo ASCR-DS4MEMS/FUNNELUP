@@ -25,7 +25,7 @@ import os
 
 import numpy as np
 
-from gonue.functions.bnn_chi_ale import BNN_CHI_ALE, N_HIDDEN, N_OUTPUT
+from funnelup.functions.bnn_chi_ale import BNN_CHI_ALE, N_HIDDEN, N_OUTPUT
 
 POSTERIOR_PATH = os.path.join(
     os.path.dirname(__file__),

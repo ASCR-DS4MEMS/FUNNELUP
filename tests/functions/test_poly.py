@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 
-from gonue.functions.polynomial import Poly_RHS
+from funnelup.functions.polynomial import Poly_RHS
 
 
 def test_simple_polyval():

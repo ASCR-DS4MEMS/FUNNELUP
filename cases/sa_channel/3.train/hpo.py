@@ -20,13 +20,13 @@ from cases.common.pipeline import (
     step_path,
 )
 from cases.common.sa_channel import AUG_MODES, RE_TAU_ROUND
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
-from gonue.functions.sa import SpalartAllmaras_RHS
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.functions.sa import SpalartAllmaras_RHS
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerArray,
 )
-from gonue.model.hyper_opt import run_study
+from funnelup.model.hyper_opt import run_study
 
 
 def main():

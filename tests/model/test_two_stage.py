@@ -1,16 +1,16 @@
 import numpy as np
 import torch
 
-from gonue.functions.polynomial import Poly_RHS
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup.functions.polynomial import Poly_RHS
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerArray,
 )
-from gonue.model.functional_encoder import (
+from funnelup.model.functional_encoder import (
     FunctionalParametersEncoder,
     _collect_lbfgs_feature_parameters,
     learning_rate_schedule,
 )
-from gonue.model.loss import mse_loss
+from funnelup.model.loss import mse_loss
 
 
 def make_model(dtype):

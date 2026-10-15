@@ -5,8 +5,8 @@ import numpy as np
 from prettyPlot.plotting import plt, pretty_labels
 
 from cases.common.pipeline import step_path
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
 
 # Number of solutions plotted (the first ones of features.npz)
 N_SOLUTIONS = 20

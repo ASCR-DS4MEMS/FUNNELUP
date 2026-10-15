@@ -5,9 +5,9 @@ import numpy as np
 
 from cases.common.augmentation import augment_features
 from cases.common.seeding import set_seed
-from gonue.basicutilityc import ReadInput as ri
-from gonue.model.functional_encoder import FunctionalParametersEncoder
-from gonue.model.loss import moment_match_loss, mse_loss, wass_loss
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.model.functional_encoder import FunctionalParametersEncoder
+from funnelup.model.loss import moment_match_loss, mse_loss, wass_loss
 
 LOSSES = {
     "mse": mse_loss,

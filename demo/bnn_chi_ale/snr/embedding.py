@@ -22,7 +22,7 @@ import os
 
 import numpy as np
 
-from gonue.functions.bnn_chi_ale import BNN_CHI_ALE
+from funnelup.functions.bnn_chi_ale import BNN_CHI_ALE
 
 POSTERIOR_PATH = os.path.join(
     os.path.dirname(__file__),
@@ -66,7 +66,7 @@ def _is_bias(idx):
     """True if position idx in the 1523-dim vector is a bias."""
     import numpy as np
 
-    from gonue.functions.bnn_chi_ale import N_HIDDEN, N_OUTPUT
+    from funnelup.functions.bnn_chi_ale import N_HIDDEN, N_OUTPUT
 
     D_X, D_H, N_H = 10, 20, 4
     bias_positions = set()

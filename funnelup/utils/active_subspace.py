@@ -1,7 +1,7 @@
 """
-Gradient computation for active subspace analysis of GONUE functions.
+Gradient computation for active subspace analysis of FUNNELUP functions.
 
-GONUE function ``f(w, x)`` maps a weight vector ``w`` (functional parameters) and
+FUNNELUP function ``f(w, x)`` maps a weight vector ``w`` (functional parameters) and
 an input point ``x`` to a scalar prediction.
 For the active subspace we need a scalar function of ``w``.  This  is the point of the
 scalarization (we reduce the function of x to a scalar)
@@ -96,7 +96,7 @@ def compute_active_subspace_gradients(
     Parameters
     ----------
     func:
-        GONUE function with ``forward((N, n_weights), (M, D_X)) -> (N, M)``.
+        FUNNELUP function with ``forward((N, n_weights), (M, D_X)) -> (N, M)``.
     weight_samples:
         Weight vectors, shape ``(n_samples, n_weights)``.
     input_samples:

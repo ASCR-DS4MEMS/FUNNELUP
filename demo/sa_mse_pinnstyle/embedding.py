@@ -19,11 +19,11 @@ import torch
 from data_utils import assemble_data
 from sklearn.model_selection import train_test_split
 
-from gonue.functions.sa import SpalartAllmaras_RHS
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup.functions.sa import SpalartAllmaras_RHS
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerArray,
 )
-from gonue.model.functional_encoder import (
+from funnelup.model.functional_encoder import (
     FunctionalParametersEncoder,
     mse_loss,
 )

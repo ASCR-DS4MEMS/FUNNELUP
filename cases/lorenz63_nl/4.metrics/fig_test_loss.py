@@ -9,8 +9,8 @@ from cases.common.pipeline import (
     run_name,
     step_path,
 )
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
 
 
 def main():

@@ -13,13 +13,13 @@ from cases.common.normalization import (
     normalized_loss_weights,
 )
 from cases.common.pipeline import LOSSES, step_path
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
-from gonue.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerDistribution,
 )
-from gonue.model.hyper_opt import run_study
+from funnelup.model.hyper_opt import run_study
 
 LEARNED_METHODS = ["mse"]
 

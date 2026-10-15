@@ -17,8 +17,8 @@ from cases.common.pipeline import (
 )
 from cases.common.qoi import qoi_names_sa
 from cases.common.sa_channel import AUG_MODES
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
 
 
 def successful(ensemble: dict, key: str) -> np.ndarray:

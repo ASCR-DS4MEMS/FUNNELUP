@@ -19,13 +19,13 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from gonue.functions.bnn_chi import (
+from funnelup.functions.bnn_chi import (
     _OTPT_SCALE,
     inv_scale_input,
     inv_scale_output_lrm,
 )
-from gonue.functions.bnn_chi_ale import BNN_CHI_ALE
-from gonue.utils.conditional_average import conditional_average
+from funnelup.functions.bnn_chi_ale import BNN_CHI_ALE
+from funnelup.utils.conditional_average import conditional_average
 
 # -- configuration
 POSTERIOR_PATH = os.path.join(

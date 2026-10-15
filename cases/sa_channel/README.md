@@ -9,7 +9,7 @@ through 40000 MCMC samples (`demo/sa_mse/model_mcmc9/samples.npz`, first 5
 columns; every draw of `xi` is a row drawn with replacement). The intermediate
 quantity `chi` is the right-hand side `P - D + T` of the `nu_tilde*` equation,
 without the momentum equation (`SpalartAllmaras_RHS` in
-`gonue/functions/sa.py`, consistent with `issueSA.tex`). The features are
+`funnelup/functions/sa.py`, consistent with `issueSA.tex`). The features are
 `[dyU+, nu_tilde*, y*, dynu*, dyynu*]` (`y* = y / delta`) on 100 log-spaced
 `y+` points of each solve (`sa_features` in `cases/common/sa_channel.py`,
 interpolation as in `demo/sa_mse/data_utils.py`). The embedding compresses

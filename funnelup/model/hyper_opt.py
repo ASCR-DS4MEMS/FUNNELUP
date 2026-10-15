@@ -31,8 +31,8 @@ import sqlalchemy
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
-from gonue import logger
-from gonue.model.functional_encoder import FunctionalParametersEncoder
+from funnelup import logger
+from funnelup.model.functional_encoder import FunctionalParametersEncoder
 
 
 def sample_hyperparameters(trial: optuna.Trial) -> dict:

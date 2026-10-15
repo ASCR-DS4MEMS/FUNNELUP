@@ -7,12 +7,12 @@ from embedding import make_posterior
 from prettyPlot.plotting import *
 from sklearn.model_selection import train_test_split
 
-from gonue.functions.rational_polynomial import RationalPoly_RHS
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup.functions.rational_polynomial import RationalPoly_RHS
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerArray,
 )
-from gonue.model.functional_encoder import FunctionalParametersEncoder
-from gonue.utils.torch_utils import load_model
+from funnelup.model.functional_encoder import FunctionalParametersEncoder
+from funnelup.utils.torch_utils import load_model
 
 
 def make_model(log_folder):

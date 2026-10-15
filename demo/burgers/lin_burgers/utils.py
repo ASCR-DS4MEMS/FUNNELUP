@@ -3,8 +3,8 @@ import pickle
 
 import numpy as np
 
-from gonue.model.functional_encoder import FunctionalParametersEncoder
-from gonue.utils.torch_utils import load_model
+from funnelup.model.functional_encoder import FunctionalParametersEncoder
+from funnelup.utils.torch_utils import load_model
 
 
 def read_test_loss(log_folder="train_log"):

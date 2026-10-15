@@ -5,11 +5,11 @@ import torch
 from prettyPlot.plotting import *
 from sklearn.model_selection import train_test_split
 
-from gonue.functions.polynomial import Poly_RHS
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup.functions.polynomial import Poly_RHS
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerArray,
 )
-from gonue.model.functional_encoder import (
+from funnelup.model.functional_encoder import (
     FunctionalParametersEncoder,
     wass_loss,
 )

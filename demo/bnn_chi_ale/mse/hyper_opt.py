@@ -1,6 +1,6 @@
 """
 Optuna hyperparameter optimization for the BNN_CHI_ALE mse embedding, at
-fixed latent dimension and loss weights (see gonue.model.hyper_opt for the
+fixed latent dimension and loss weights (see funnelup.model.hyper_opt for the
 search space).
 
 Run: python hyper_opt.py
@@ -19,12 +19,12 @@ from embedding import (
     POSTERIOR_PATH,
 )
 
-from gonue.functions.bnn_chi_ale import BNN_CHI_ALE
-from gonue.functions.stochastic_parameters_sampler import (
+from funnelup.functions.bnn_chi_ale import BNN_CHI_ALE
+from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerDistribution,
 )
-from gonue.model.hyper_opt import make_objective, run_study
-from gonue.model.loss import mse_loss
+from funnelup.model.hyper_opt import make_objective, run_study
+from funnelup.model.loss import mse_loss
 
 N_TRIALS = 50
 NUM_EPOCHS = 10

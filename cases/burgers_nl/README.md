@@ -5,7 +5,7 @@ viscosity `nu_t = (Cs dx)^2 |du/dx|` (the intermediate quantity `chi`), with
 `Cs = w1 * w2` and `xi = (w1, w2) ~ U(0, 4)^2`. The embedding compresses `xi`
 (D = 2) to d = 1. The features are the face values of `du/dx`
 (`NonLinear_Burgers_Simulator.compute_feature_parameters` in
-`gonue/simulators/burgers.py`); the QoIs are computed by `qoi_burgers` in
+`funnelup/simulators/burgers.py`); the QoIs are computed by `qoi_burgers` in
 `cases/common/qoi.py`.
 
 QoIs: the maximum slope `max |du/dx|` and the shock width (distance between

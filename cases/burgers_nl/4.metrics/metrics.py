@@ -16,9 +16,9 @@ from cases.common.pipeline import (
     step_path,
 )
 from cases.common.qoi import shock_region_mask
-from gonue import logger
-from gonue.basicutilityc import ReadInput as ri
-from gonue.functions.burgers import NonLinearBurgers_RHS
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.functions.burgers import NonLinearBurgers_RHS
 
 
 def main():
