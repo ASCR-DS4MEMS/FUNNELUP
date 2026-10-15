@@ -4,7 +4,7 @@ data_path: data_features
 # calibration against DNS, Re_tau = 5200). The first n_stochastic_parameters
 # columns are sigmav, cb1, cb2, cw2, cw3; the last two (noise terms
 # sigma_up, sigma_nut) are not used. Every xi is an iid draw of a row.
-posterior_samples_path: ../../../demo/sa_mse/model_mcmc9/samples.npz
+posterior_samples_path: ../../../demo/sa_channel/1.gen_features/data/posterior_samples.npz
 posterior_samples_key: samples
 n_stochastic_parameters: 5
 

@@ -221,3 +221,5 @@ manuscript/
 *.swp
 # Claude Code local settings
 .claude/settings.local.json
+# SA channel p_xi (40000 MCMC samples of the calibration), an input of the demo
+!demo/sa_channel/1.gen_features/data/posterior_samples.npz
