@@ -145,6 +145,7 @@ def run_study(
     storage_folder: str,
     n_trials: int,
     sampler: optuna.samplers.BaseSampler | None = None,
+    queued_params: dict | None = None,
 ) -> optuna.Study:
     """Run n_trials trials of a study (created, or resumed when it exists)
     backed by a sqlite file in storage_folder, then save the best
@@ -166,6 +167,10 @@ def run_study(
         Number of trials run by this call.
     sampler : optuna.samplers.BaseSampler or None
         Sampler of the hyperparameters; None: Optuna's default (TPE).
+    queued_params : dict or None
+        Hyperparameters of the first trial of a new study (warm start, e.g.
+        the best hyperparameters of an earlier search); ignored when the
+        study already has trials. None: the sampler chooses every trial.
 
     Returns
     -------
@@ -195,6 +200,8 @@ def run_study(
             if attempt == 9:
                 raise
             time.sleep(random.uniform(0.5, 2.0))
+    if queued_params is not None and len(study.trials) == 0:
+        study.enqueue_trial(queued_params)
     study.optimize(objective, n_trials=n_trials)
 
     logger.info(f"Best test loss = {study.best_value:.6g}")
