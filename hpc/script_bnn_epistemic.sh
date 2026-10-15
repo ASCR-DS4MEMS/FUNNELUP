@@ -21,7 +21,7 @@ echo "Cores this job may use: $(python -c 'import os; print(len(os.sched_getaffi
 # every method (estimate for steps 3-4: 7 h)
 # 10 torch threads, as each HPO process
 export OMP_NUM_THREADS=10
-cd cases/bnn_epistemic
+cd paper_cases/bnn_epistemic
 # Done on 2026-10-02 (job 18881399): input subsets and analytical embeddings
 # (cd 1.data && bash run.sh)
 # (cd 2.embed_analytical && bash run.sh)

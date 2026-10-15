@@ -17,8 +17,8 @@ Each log starts with the number of cores the job may use (expect 104).
      `script_bnn_aleatoric.sh`.
    - not in `submit_all.sh`, submit by hand:
      `script_bnn_epistemic_latent.sh <d>` (BNN epistemic `mse` at d = 2 to
-     5, 10, 20, 40, `cases/bnn_epistemic_latent`, steps 3-4, one job per d; needs
-     `cases/bnn_epistemic/1.data/data`).
+     5, 10, 20, 40, `paper_cases/bnn_epistemic_latent`, steps 3-4, one job per d; needs
+     `paper_cases/bnn_epistemic/1.data/data`).
 2. When `sa_sweep` has finished: one job per d of `latent_dim_variations`
    (`demo/sa_channel/3.train/recipes/recipe.yml`, `[1, 2, 3]`), independent:
    `sbatch hpc/script_sa_variations.sh 1`, `... 2`, `... 3`. Each job runs
