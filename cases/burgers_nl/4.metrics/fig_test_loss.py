@@ -12,6 +12,10 @@ from cases.common.pipeline import (
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
 
+# Fonts 4 pt larger than the prettyPlot defaults (labels 14, legend 13)
+FONT_SIZE = 18
+LEGEND_FONT_SIZE = 17
+
 
 def main():
     args = run_arguments("Test L and L_inf during the training of one run")
@@ -54,8 +58,9 @@ def main():
         ax=ax,
         grid=False,
         fontname="Times",
+        fontsize=FONT_SIZE,
     )
-    pretty_legend(ax=ax, fontname="Times")
+    pretty_legend(ax=ax, fontname="Times", fontsize=LEGEND_FONT_SIZE)
 
     figures_path = step_path(args.recipe, inp.figures_path)
     os.makedirs(figures_path, exist_ok=True)

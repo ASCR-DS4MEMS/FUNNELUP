@@ -40,7 +40,7 @@ def main():
     tex_header = [r"$N_{\rm feat}$"]
     for qoi_name in qoi_names_lorenz63(inp.taus):
         header.append(f"fraction_w1_{qoi_name}_percent")
-        tex_header.append(f"$\\overline{{w_{{1,{qoi_name}}}}}$ (\\%)")
+        tex_header.append(f"$\\overline{{W_{{1,{qoi_name}}}}}$ (\\%)")
 
     # One table per (test_solves, aug) pair, one row per n_feat
     for test_solves in [True, False]:

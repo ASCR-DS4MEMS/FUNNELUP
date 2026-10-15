@@ -32,7 +32,7 @@ def main():
             x,
             u[i_solution],
             linewidth=1,
-            label=f"$w_1$={w1:.2f}, $w_2$={w2:.2f}",
+            label=rf"$\xi_1$={w1:.2f}, $\xi_2$={w2:.2f}",
         )
     pretty_labels("x", "u", ax=ax, grid=False, fontname="Times")
     # ax.legend(fontsize=7)

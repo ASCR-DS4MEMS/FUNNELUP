@@ -8,6 +8,10 @@ from cases.common.pipeline import run_arguments, run_name, step_path
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
 
+# Fonts 7 pt larger than the prettyPlot defaults (labels 14, legend 13)
+FONT_SIZE = 21
+LEGEND_FONT_SIZE = 20
+
 
 def main():
     args = run_arguments("W1 vs QoI time of one run")
@@ -56,8 +60,17 @@ def main():
             ax=ax,
             grid=False,
             fontname="Times",
+            fontsize=FONT_SIZE,
         )
-    pretty_legend(ax=axes[0], fontname="Times")
+    # Legend above the panels, one row: it hides no curve
+    pretty_legend(
+        ax=axes[0],
+        fontname="Times",
+        fontsize=LEGEND_FONT_SIZE,
+        loc="lower left",
+        bbox_to_anchor=(0.0, 1.02),
+        ncol=3,
+    )
 
     figures_path = step_path(args.recipe, inp.figures_path)
     os.makedirs(figures_path, exist_ok=True)

@@ -41,9 +41,9 @@ def main():
     for qoi_name in QOI_NAMES_BURGERS:
         header.append(f"w1_{qoi_name}")
         header.append(f"fraction_w1_{qoi_name}_percent")
-        tex_header.append(f"$w_{{1,{tex_labels[qoi_name]}}}$")
+        tex_header.append(f"$W_{{1,{tex_labels[qoi_name]}}}$")
         tex_header.append(
-            f"$\\overline{{w_{{1,{tex_labels[qoi_name]}}}}}$ (\\%)"
+            f"$\\overline{{W_{{1,{tex_labels[qoi_name]}}}}}$ (\\%)"
         )
 
     # The noise floor and the collapsed input do not depend on the run:
@@ -62,11 +62,11 @@ def main():
     # Fraction of the collapsed-input W1, in percent: 0 for the floor, 100
     # for the collapsed input, by definition
     reference_rows = []
-    for reference_name, fraction in [
-        ("noise_floor", "0.00"),
-        ("collapsed", "100.00"),
+    for reference_name, reference_label, fraction in [
+        ("noise_floor", "Noise floor", "0.00"),
+        ("collapsed", "Collapsed input", "100.00"),
     ]:
-        reference_row = [reference_name]
+        reference_row = [reference_label]
         for i_qoi in range(len(QOI_NAMES_BURGERS)):
             w1 = first_metrics["errors"][reference_name]["w1"][i_qoi]
             reference_row.append(f"{w1:.3g}")
