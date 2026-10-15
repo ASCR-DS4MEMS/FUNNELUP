@@ -11,7 +11,7 @@ from cases.bnn_common.data import (
     posterior_stochastic_parameter_file,
 )
 from cases.bnn_common.embeddings import AS_SCALARIZATIONS
-from cases.common.pipeline import step_path
+from demo.common.pipeline import step_path
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
 from funnelup.functions.bnn_chi import (

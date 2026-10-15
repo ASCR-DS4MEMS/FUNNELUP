@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 
-from cases.common.pipeline import load_embedding
+from demo.common.pipeline import load_embedding
 
 # Analytical embeddings: NSR and SNR keep one parameter; AS keeps one active
 # direction, computed from a scalarization of the BNN output over the inputs

@@ -20,7 +20,7 @@ Each log starts with the number of cores the job may use (expect 104).
      5, 10, 20, 40, `cases/bnn_epistemic_latent`, steps 3-4, one job per d; needs
      `cases/bnn_epistemic/1.data/data`).
 2. When `sa_sweep` has finished: one job per d of `latent_dim_variations`
-   (`cases/sa_channel/3.train/recipes/recipe.yml`, `[1, 2, 3]`), independent:
+   (`demo/sa_channel/3.train/recipes/recipe.yml`, `[1, 2, 3]`), independent:
    `sbatch hpc/script_sa_variations.sh 1`, `... 2`, `... 3`. Each job runs
    HPO, training, metrics and propagation of the 8 runs at its d (n_feat 1,
    5, 10, 50 x aug none, transient, no test solves).
@@ -56,9 +56,9 @@ The HPC cores may be slower: compare the first logs with the estimates.
 - Lorenz-63 and Burgers: serial, 8 torch threads.
 - SA solves (step 1, step 5): one process per task of the job
   (`SLURM_NPROCS`), each with one thread of every math library
-  (`cases/common/solve_launcher.sh`).
+  (`demo/common/solve_launcher.sh`).
 - SA and BNN HPO: 10 processes per run sharing its Optuna study, each pinned
-  with `taskset` to its own 10 cores (`cases/common/hpo_parallel.sh`); if one
+  with `taskset` to its own 10 cores (`demo/common/hpo_parallel.sh`); if one
   fails, the others are stopped.
 - No `srun` job steps: starting several steps at once failed on Kestrel
   ("Error configuring interconnect", 2026-10-02).

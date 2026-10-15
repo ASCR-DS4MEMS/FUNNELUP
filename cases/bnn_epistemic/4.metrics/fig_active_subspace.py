@@ -6,7 +6,7 @@ import numpy as np
 from cases.bnn_common.embeddings import AS_SCALARIZATIONS
 from cases.bnn_common.figures import plot_active_subspaces
 from cases.bnn_common.parameters import epistemic_parameter_labels
-from cases.common.pipeline import step_path
+from demo.common.pipeline import step_path
 from funnelup.basicutilityc import ReadInput as ri
 
 

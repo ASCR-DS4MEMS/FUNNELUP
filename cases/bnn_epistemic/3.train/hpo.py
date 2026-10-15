@@ -7,12 +7,12 @@ import torch
 
 from cases.bnn_common.data import posterior_stochastic_parameter_file
 from cases.bnn_common.training import load_training_data, method_arguments
-from cases.common.hpo import make_objective
-from cases.common.normalization import (
+from demo.common.hpo import make_objective
+from demo.common.normalization import (
     chi_variance_over_xi,
     normalized_loss_weights,
 )
-from cases.common.pipeline import LOSSES, step_path
+from demo.common.pipeline import LOSSES, step_path
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
 from funnelup.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical
@@ -86,7 +86,7 @@ def main():
         activation_name=inp.activation_name,
     )
     # This process is one of n_hpo_workers sharing the study (started
-    # together by cases/common/hpo_parallel.sh); each runs its share of the
+    # together by demo/common/hpo_parallel.sh); each runs its share of the
     # trials, and constant_liar keeps concurrent trials apart
     assert (
         inp.n_trials % inp.n_hpo_workers == 0

@@ -5,7 +5,7 @@ import os
 import numpy as np
 
 from cases.bnn_common.figures import METHOD_LABELS, plot_parity_methods
-from cases.common.pipeline import step_path
+from demo.common.pipeline import step_path
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
 

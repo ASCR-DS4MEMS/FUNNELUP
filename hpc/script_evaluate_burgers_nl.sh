@@ -20,5 +20,5 @@ echo "Cores this job may use: $(python -c 'import os; print(len(os.sched_getaffi
 # Steps 4 (validation metrics, tables, figures) and 5 (propagation, tables,
 # figures) of every run of burgers_nl (estimate: 10 min)
 export OMP_NUM_THREADS=8
-(cd cases/burgers_nl/4.metrics && bash run.sh)
-(cd cases/burgers_nl/5.propagation && bash run.sh)
+(cd demo/burgers_nl/4.metrics && bash run.sh)
+(cd demo/burgers_nl/5.propagation && bash run.sh)

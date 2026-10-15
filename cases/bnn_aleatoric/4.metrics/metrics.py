@@ -16,7 +16,7 @@ from cases.bnn_common.metrics import (
     predictive_errors,
 )
 from cases.bnn_common.training import method_arguments
-from cases.common.pipeline import step_path
+from demo.common.pipeline import step_path
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
 from funnelup.functions.bnn_chi_ale import BNN_CHI_ALE

@@ -8,14 +8,14 @@ import torch
 
 from cases.bnn_common.data import posterior_stochastic_parameter_file
 from cases.bnn_common.training import load_training_data, method_arguments
-from cases.common.data_loaders import make_data_loader
-from cases.common.hpo import sample_hyperparameters
-from cases.common.normalization import (
+from demo.common.data_loaders import make_data_loader
+from demo.common.hpo import sample_hyperparameters
+from demo.common.normalization import (
     chi_variance_over_xi,
     normalized_loss_weights,
 )
-from cases.common.pipeline import LOSSES, step_path
-from cases.common.seeding import set_seed
+from demo.common.pipeline import LOSSES, step_path
+from demo.common.seeding import set_seed
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
 from funnelup.functions.bnn_chi_ale import BNN_CHI_ALE

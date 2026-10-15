@@ -5,8 +5,8 @@ from cases.bnn_common.parameters import (
     aleatoric_parameter_labels,
     epistemic_parameter_labels,
 )
-from cases.common.qoi import qoi_names_lorenz63, qoi_names_sa
-from cases.common.tables import write_tables
+from demo.common.qoi import qoi_names_lorenz63, qoi_names_sa
+from demo.common.tables import write_tables
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
 

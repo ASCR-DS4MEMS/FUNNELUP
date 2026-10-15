@@ -2,7 +2,7 @@ import os
 
 import numpy as np
 
-from cases.common.pipeline import step_path
+from demo.common.pipeline import step_path
 from funnelup.basicutilityc import ReadInput as ri
 
 

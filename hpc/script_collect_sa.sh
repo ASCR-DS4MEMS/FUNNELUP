@@ -8,7 +8,7 @@
 # Locally, unpack into hpc_results/: tar xzf results_sa_<date>.tar.gz -C hpc_results
 set -e
 archive=results_sa_$(date +%Y%m%d).tar.gz
-case=cases/sa_channel
+case=demo/sa_channel
 paths=($case/*/recipes
        $case/3.train/models $case/3.train/hpo
        $case/4.metrics/metrics $case/4.metrics/figures

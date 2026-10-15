@@ -6,8 +6,8 @@ import numpy as np
 
 from cases.bnn_common.metrics import relative_moment_errors
 from cases.bnn_common.training import run_name
-from cases.common.pipeline import step_path
-from cases.common.tables import single_cell, write_tables
+from demo.common.pipeline import step_path
+from demo.common.tables import single_cell, write_tables
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
 

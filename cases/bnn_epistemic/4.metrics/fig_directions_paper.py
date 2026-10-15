@@ -6,7 +6,7 @@ import numpy as np
 from cases.bnn_common.embeddings import principal_direction
 from cases.bnn_common.figures import METHOD_LABELS, plot_directions
 from cases.bnn_common.parameters import epistemic_parameter_labels
-from cases.common.pipeline import step_path
+from demo.common.pipeline import step_path
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
 

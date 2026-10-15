@@ -21,7 +21,7 @@ echo "Cores this job may use: $(python -c 'import os; print(len(os.sched_getaffi
 # their metrics and propagation (estimate for steps 3-5: 4 h)
 # 10 torch threads, as each HPO process (the parallel solves use 1 each)
 export OMP_NUM_THREADS=10
-cd cases/sa_channel
+cd demo/sa_channel
 # Done on 2026-10-02 (job 18881395): 600 solves and the splits
 # (cd 1.gen_features && bash run.sh)
 # (cd 2.data_split && bash run.sh)

@@ -20,7 +20,7 @@ echo "Cores this job may use: $(python -c 'import os; print(len(os.sched_getaffi
 # serial (estimate: 16.5 h)
 # Small networks: 8 torch threads (as in the timing estimates)
 export OMP_NUM_THREADS=8
-cd cases/lorenz63_lin/3.train
+cd demo/lorenz63_lin/3.train
 for n_feat in 1 5 10 50; do
     for aug in false true; do
         python hpo.py recipes/recipe.yml --n_feat $n_feat --test_solves true --aug $aug

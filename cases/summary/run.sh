@@ -17,10 +17,10 @@ case "$mode" in
         figures_path=$results/summary/figures
         ;;
     scratch)
-        results=..
+        results=../../demo
         figures_path=figures
         for c in lorenz63_lin lorenz63_nl burgers_lin burgers_nl; do
-            (cd ../$c/5.propagation && python propagate_reference.py recipes/recipe.yml)
+            (cd ../../demo/$c/5.propagation && python propagate_reference.py recipes/recipe.yml)
         done
         ;;
     *)
