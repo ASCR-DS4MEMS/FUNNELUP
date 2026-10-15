@@ -5,3 +5,5 @@ for method in nsr snr as_mean as_mse mse; do
 done
 python fig_active_subspace.py recipes/recipe.yml
 python tab_metrics.py recipes/recipe.yml
+python fig_parity_paper.py recipes/recipe.yml
+python fig_directions_paper.py recipes/recipe.yml

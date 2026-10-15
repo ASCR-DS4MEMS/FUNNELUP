@@ -7,6 +7,9 @@ figures_path: figures
 
 # Methods compared (same metrics for all)
 methods: [nsr, snr, as_mean, as_mse, mse]
+# Paper parity figures: mse and the baseline of the lowest W1 among
+# parity_baselines
+parity_baselines: [as_mean, as_mse, nsr, snr]
 
 # L and L_inf: n_xi_val new xi x all validation inputs
 n_xi_val: 1000
