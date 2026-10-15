@@ -209,3 +209,15 @@ __marimo__/
 .DS_Store
 *.npz
 *.png
+
+# Local results, archives and logs (not part of the release)
+hpc_results/
+archive/
+results_*.tar.gz
+log_failed/
+hpc/logs/
+manuscript/
+# Editor swap files
+*.swp
+# Claude Code local settings
+.claude/settings.local.json

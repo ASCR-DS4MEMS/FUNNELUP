@@ -1,4 +1,4 @@
-# FUNNELUP: Fewer Uncertain inputs via Non-intrusive Neural Embedding of Local intermediate quantities, for Uncertainty Propagation
+# FUNNELUP: <ins>F</ins>ewer <ins>U</ins>ncertain inputs via <ins>N</ins>on-intrusive <ins>N</ins>eural <ins>E</ins>mbedding of <ins>L</ins>ocal intermediate quantities, for <ins>U</ins>ncertainty <ins>P</ins>ropagation
 
 ## Installing
 

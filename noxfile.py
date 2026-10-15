@@ -62,7 +62,7 @@ def run_lint(session: nox.Session) -> None:
         "--target-version",
         "py314",
         "--exclude",
-        "log",
+        "log|archive",
         ".",
     ]
     isort_command = [
@@ -79,6 +79,8 @@ def run_lint(session: nox.Session) -> None:
         "--use-parentheses",
         "--skip",
         "log",
+        "--skip",
+        "archive",
         ".",
     ]
 
