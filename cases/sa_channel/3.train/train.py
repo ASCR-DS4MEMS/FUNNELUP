@@ -58,10 +58,17 @@ def main():
     )
     name = run_name(args.n_feat, args.test_solves, args.aug, args.latent_dim)
 
-    # Hyperparameters of the best HPO trial, converted as during the HPO
+    # Hyperparameters of the best HPO trial, converted as during the HPO:
+    # from the HPO of this run, or, with hpo_from_sweep, from that of the
+    # sweep run at the same d (the variations have no HPO of their own)
+    if inp.hpo_from_sweep:
+        hpo_name = run_name(inp.sweep_n_feat, True, "none", args.latent_dim)
+    else:
+        hpo_name = name
     best_params_file = os.path.join(
-        step_path(args.recipe, inp.hpo_path), name, "best_params.json"
+        step_path(args.recipe, inp.hpo_path), hpo_name, "best_params.json"
     )
+    logger.info(f"Hyperparameters from {best_params_file}")
     with open(best_params_file) as f:
         best_params = json.load(f)["best_params"]
     hyperparameters = sample_hyperparameters(
@@ -98,6 +105,7 @@ def main():
         "test_solves": args.test_solves,
         "aug": args.aug,
         "latent_dim": args.latent_dim,
+        "hpo_run": hpo_name,
         "n_solves_embedding": data["n_solves_embedding"],
         "chi_variance_over_xi": chi_variance,
         "hyperparameters": hyperparameters,
@@ -131,8 +139,12 @@ def main():
         final_activation_name="bounded",
         # Decoder output range: the prior box of the calibration (demo/sa_mse
         # bounds) [0.6, 0.125, -1, 0.001, 1.75] to [1, 0.14, 1, 0.4, 2.5],
-        # widened by 10% of its range on each side (same as in hpo.py)
-        min_bounds=torch.Tensor([0.56, 0.1235, -1.2, -0.0389, 1.675]),
+        # widened by 10% of its range on each side, except where that crosses
+        # a limit of the model: cb2 >= -1 (the diffusion term has a factor
+        # 1 + cb2) and cw2 >= 0 (g = r + cw2 (r^6 - r) < 0 for r > 1 if
+        # cw2 < 0: fw < 0 turns destruction into production) (same as in
+        # hpo.py)
+        min_bounds=torch.Tensor([0.56, 0.1235, -1.0, 0.0, 1.675]),
         max_bounds=torch.Tensor([1.04, 0.1415, 1.2, 0.4399, 2.575]),
         stochastic_mean=torch.Tensor(data["stochastic_mean"]),
         stochastic_std=torch.Tensor(data["stochastic_std"]),

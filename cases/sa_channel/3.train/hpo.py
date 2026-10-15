@@ -84,8 +84,12 @@ def main():
         latent_dim=args.latent_dim,
         # Decoder output range: the prior box of the calibration (demo/sa_mse
         # bounds) [0.6, 0.125, -1, 0.001, 1.75] to [1, 0.14, 1, 0.4, 2.5],
-        # widened by 10% of its range on each side (same as in train.py)
-        min_bounds=np.array([0.56, 0.1235, -1.2, -0.0389, 1.675]),
+        # widened by 10% of its range on each side, except where that crosses
+        # a limit of the model: cb2 >= -1 (the diffusion term has a factor
+        # 1 + cb2) and cw2 >= 0 (g = r + cw2 (r^6 - r) < 0 for r > 1 if
+        # cw2 < 0: fw < 0 turns destruction into production) (same as in
+        # train.py)
+        min_bounds=np.array([0.56, 0.1235, -1.0, 0.0, 1.675]),
         max_bounds=np.array([1.04, 0.1415, 1.2, 0.4399, 2.575]),
         stochastic_mean=data["stochastic_mean"],
         stochastic_std=data["stochastic_std"],
