@@ -1,22 +1,15 @@
 import os
 
-import numpy as np
 import seaborn as sns
 from matplotlib.ticker import MaxNLocator
 from prettyPlot.plotting import plt, pretty_labels, pretty_legend
 
 from cases.common.pipeline import run_arguments, run_name, step_path
+from cases.common.propagation import successful_qoi
 from cases.common.qoi import qoi_names_sa
 from cases.common.sa_channel import AUG_MODES
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
-
-
-def successful_qoi(propagation_path: str, ensemble_name: str) -> np.ndarray:
-    """QoIs of the successful solves of an ensemble, shape (n, n_qoi)."""
-    ensemble = np.load(os.path.join(propagation_path, f"{ensemble_name}.npz"))
-    qoi = ensemble["qoi"][ensemble["success"]]
-    return qoi
 
 
 def main():

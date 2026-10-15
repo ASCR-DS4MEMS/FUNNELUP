@@ -9,6 +9,10 @@ from cases.common.sa_channel import AUG_MODES
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
 
+# Fonts 10 pt larger than the matplotlib defaults (10, titles 12)
+FONT_SIZE = 20
+TITLE_FONT_SIZE = 22
+
 
 def main():
     args = run_arguments(
@@ -38,7 +42,8 @@ def main():
     labels = [r"$\sigma$", r"$c_{b1}$", r"$c_{b2}$", r"$c_{w2}$", r"$c_{w3}$"]
     n_dim = len(labels)
     fig = plt.figure(figsize=(16, 8))
-    subfigures = fig.subfigures(1, 2)
+    # Gap between the two corner plots, for the large labels
+    subfigures = fig.subfigures(1, 2, wspace=0.08)
     for subfigure, samples, title in [
         (subfigures[0], stochastic_parameters, r"$\xi$"),
         (subfigures[1], reconstructed, r"$\xi''$"),
@@ -52,8 +57,18 @@ def main():
             plot_contours=False,
             plot_density=False,
             data_kwargs={"alpha": 0.5},
+            label_kwargs={"fontsize": FONT_SIZE},
+            # Fewer ticks: the larger tick labels must not overlap
+            max_n_ticks=3,
+            # Room between the axis labels and the large tick labels
+            labelpad=0.45,
         )
-        subfigure.suptitle(title)
+        for ax in subfigure.axes:
+            ax.tick_params(labelsize=FONT_SIZE)
+        # Gaps between the panels so that the large tick labels of
+        # neighbouring panels do not run into each other
+        subfigure.subplots_adjust(wspace=0.15, hspace=0.15)
+        subfigure.suptitle(title, fontsize=TITLE_FONT_SIZE, y=1.04)
 
     figures_path = step_path(args.recipe, inp.figures_path)
     os.makedirs(figures_path, exist_ok=True)
