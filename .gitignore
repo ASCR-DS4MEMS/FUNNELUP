@@ -223,3 +223,7 @@ manuscript/
 .claude/settings.local.json
 # SA channel p_xi (40000 MCMC samples of the calibration), an input of the demo
 !demo/sa_channel/1.gen_features/data/posterior_samples.npz
+
+# Data and results of the paper cases: kept by the authors, not in the repository
+paper_cases/data_resources/*
+!paper_cases/data_resources/README.md
