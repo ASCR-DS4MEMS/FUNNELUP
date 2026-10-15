@@ -96,3 +96,27 @@ def reconstruction_function(
     else:
         raise ValueError(f"Unknown method {method}")
     return reconstruct
+
+
+def principal_direction(reconstructed: np.ndarray) -> tuple[np.ndarray, float]:
+    """First principal direction of reconstructed xi'' (the direction along
+    which a learned embedding varies xi''), unit norm.
+
+    Parameters
+    ----------
+    reconstructed : np.ndarray
+        xi'' of an ensemble, shape (n, D).
+
+    Returns
+    -------
+    direction : np.ndarray
+        Unit vector, shape (D,) (sign arbitrary).
+    fraction : float
+        Fraction of the variance of xi'' along it.
+    """
+    centered = reconstructed - reconstructed.mean(axis=0)
+    _, singular_values, right_vectors = np.linalg.svd(
+        centered, full_matrices=False
+    )
+    fraction = float(singular_values[0] ** 2 / np.sum(singular_values**2))
+    return right_vectors[0], fraction

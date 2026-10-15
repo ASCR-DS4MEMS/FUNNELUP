@@ -6,16 +6,32 @@ from cases.bnn_common.data import draw_gaussian, load_data
 
 
 def method_arguments(
-    description: str, methods: list[str] | None = None
+    description: str,
+    methods: list[str] | None = None,
+    latent_dim: bool = False,
 ) -> argparse.Namespace:
     """Parse the recipe path and the embedding method (--method), one of
-    methods (None: checked by the caller against its recipe)."""
+    methods (None: checked by the caller against its recipe), and, with
+    latent_dim, the dimension d of the embedding (--latent_dim)."""
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("recipe", help="recipe of this step")
     parser.add_argument(
         "--method", choices=methods, required=True, help="embedding method"
     )
+    if latent_dim:
+        parser.add_argument(
+            "--latent_dim",
+            type=int,
+            required=True,
+            help="dimension d of the embedding",
+        )
     return parser.parse_args()
+
+
+def run_name(method: str, latent_dim: int) -> str:
+    """Name of the run of a method at the embedding dimension latent_dim
+    (folders of the HPO, the model and the metrics)."""
+    return f"{method}_d_{latent_dim}"
 
 
 def load_training_data(
@@ -56,3 +72,4 @@ def load_training_data(
         ),
     }
     return inputs
+

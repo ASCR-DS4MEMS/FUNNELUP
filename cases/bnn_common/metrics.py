@@ -158,3 +158,32 @@ def predictive_errors(
         "w1": float(np.mean(w1)),
     }
     return errors
+
+
+def relative_moment_errors(errors: dict, moments: dict, n_inputs: int) -> dict:
+    """Relative errors (%) of the mean and standard deviation of chi over
+    xi: 100 * MSE / mean(reference^2), over the inputs of the MSE.
+
+    Parameters
+    ----------
+    errors : dict
+        ``mse_mean`` and ``mse_std`` of predictive_errors.
+    moments : dict
+        ``mean_original`` and ``std_original``: moments of the reference
+        ensemble (B) at the validation inputs, whose first n_inputs are the
+        inputs of the MSE.
+    n_inputs : int
+        Number of inputs of the MSE (n_inputs_predictive).
+
+    Returns
+    -------
+    relative : dict
+        ``rel_mean`` and ``rel_std`` (%).
+    """
+    relative = {}
+    for moment in ["mean", "std"]:
+        reference = moments[f"{moment}_original"][:n_inputs]
+        relative[f"rel_{moment}"] = float(
+            100.0 * errors[f"mse_{moment}"] / np.mean(reference**2)
+        )
+    return relative
