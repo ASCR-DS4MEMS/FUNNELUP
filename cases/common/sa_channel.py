@@ -18,18 +18,10 @@ AUG_MODES = ["none", "transient"]
 
 
 def n_workers_from_slurm() -> int:
-    """Read the number of parallel solve processes: SLURM_CPUS_PER_TASK in a
-    job step started with srun -n 1 -c N (cases/common/solve_launcher.sh),
-    else SLURM_NPROCS (the number of tasks of the job), else 1 (serial,
-    outside Slurm). The script runs as one process on one node, which then
-    uses that many cores."""
-    # In a job step started with srun -c N (cases/common/solve_launcher.sh),
-    # SLURM_CPUS_PER_TASK is N and SLURM_NPROCS is 1
-    n_workers = int(
-        os.environ.get(
-            "SLURM_CPUS_PER_TASK", os.environ.get("SLURM_NPROCS", 1)
-        )
-    )
+    """Read the number of parallel solve processes from SLURM_NPROCS (the
+    number of tasks of the job, e.g. --ntasks-per-node=104), or return 1
+    (serial) outside a Slurm job."""
+    n_workers = int(os.environ.get("SLURM_NPROCS", 1))
     # On Linux, the cores this process may use (Slurm CPU binding)
     if hasattr(os, "sched_getaffinity"):
         n_cores = len(os.sched_getaffinity(0))
