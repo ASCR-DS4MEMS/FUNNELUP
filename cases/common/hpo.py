@@ -147,6 +147,13 @@ def make_objective(
 
     def objective(trial: optuna.Trial) -> float:
         pars = sample_hyperparameters(trial)
+        # No hidden layer can be smaller than bottleneck
+        # If that's the case, we reject the sample
+        if min(pars["hidden_units"]) < latent_dim:
+            raise optuna.TrialPruned(
+                f"hidden units {pars['hidden_units']} narrower than "
+                f"latent_dim {latent_dim}"
+            )
         log_folder = os.path.join(log_root, f"trial_{trial.number}")
         train_data_loader = make_data_loader(
             train_feature_parameters, pars["batch_size_features"], shuffle=True

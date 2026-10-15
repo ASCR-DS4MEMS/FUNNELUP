@@ -1,3 +1,4 @@
+import os
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
@@ -163,3 +164,10 @@ def run_until_successes(
             values.append(output[key])
         results[key] = np.array(values)
     return results
+
+
+def successful_qoi(propagation_path: str, ensemble_name: str) -> np.ndarray:
+    """QoIs of the successful solves only, shape (n, n_qoi)."""
+    ensemble = np.load(os.path.join(propagation_path, f"{ensemble_name}.npz"))
+    qoi = ensemble["qoi"][ensemble["success"]]
+    return qoi
