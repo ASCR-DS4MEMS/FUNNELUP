@@ -2,6 +2,9 @@ import os
 
 import numpy as np
 
+from demo.common.pipeline import step_path
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.functions.bnn_chi import BNN_CHI, inv_scale_input
 from paper_cases.bnn_common.data import (
     load_data,
     posterior_stochastic_parameter_file,
@@ -13,9 +16,6 @@ from paper_cases.bnn_common.figures import (
 )
 from paper_cases.bnn_common.parameters import epistemic_parameter_labels
 from paper_cases.bnn_common.training import method_arguments, run_name
-from demo.common.pipeline import step_path
-from funnelup.basicutilityc import ReadInput as ri
-from funnelup.functions.bnn_chi import BNN_CHI, inv_scale_input
 
 
 def main():

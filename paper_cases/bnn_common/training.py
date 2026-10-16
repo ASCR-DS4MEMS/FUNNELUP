@@ -72,4 +72,3 @@ def load_training_data(
         ),
     }
     return inputs
-

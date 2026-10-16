@@ -3,12 +3,12 @@ import os
 
 import numpy as np
 
-from paper_cases.bnn_common.embeddings import principal_direction
-from paper_cases.bnn_common.figures import METHOD_LABELS, plot_directions
-from paper_cases.bnn_common.parameters import epistemic_parameter_labels
 from demo.common.pipeline import step_path
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
+from paper_cases.bnn_common.embeddings import principal_direction
+from paper_cases.bnn_common.figures import METHOD_LABELS, plot_directions
+from paper_cases.bnn_common.parameters import epistemic_parameter_labels
 
 
 def main():

@@ -2,6 +2,10 @@ import os
 
 import numpy as np
 
+from demo.common.pipeline import step_path
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.functions.bnn_chi import inv_scale_input
+from funnelup.functions.bnn_chi_ale import BNN_CHI_ALE
 from paper_cases.bnn_common.data import (
     load_data,
     posterior_stochastic_parameter_file,
@@ -13,10 +17,6 @@ from paper_cases.bnn_common.figures import (
 )
 from paper_cases.bnn_common.parameters import aleatoric_parameter_labels
 from paper_cases.bnn_common.training import method_arguments
-from demo.common.pipeline import step_path
-from funnelup.basicutilityc import ReadInput as ri
-from funnelup.functions.bnn_chi import inv_scale_input
-from funnelup.functions.bnn_chi_ale import BNN_CHI_ALE
 
 
 def main():

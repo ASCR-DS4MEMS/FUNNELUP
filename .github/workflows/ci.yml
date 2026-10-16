@@ -102,3 +102,37 @@ jobs:
           MPLBACKEND: Agg
         run: nox -s tests -- no-reports
 
+
+  Regression-FUNNELUP:
+    name: Regression-FUNNELUP (${{ matrix.python-version }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.14']
+        os: ['ubuntu-latest']
+    defaults:
+      run:
+        shell: bash -l {0}
+        working-directory: ${{github.workspace}}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+
+      - name: Install
+        # Editable install: the demo scripts import demo.common
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Demo regression test
+        env:
+          MPLBACKEND: Agg
+        run: bash demo/run_reg.sh

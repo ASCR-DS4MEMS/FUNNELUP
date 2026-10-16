@@ -5,12 +5,6 @@ import shutil
 import numpy as np
 import torch
 
-from paper_cases.bnn_common.data import (
-    draw_gaussian,
-    load_data,
-    posterior_stochastic_parameter_file,
-)
-from paper_cases.bnn_common.embeddings import AS_SCALARIZATIONS
 from demo.common.pipeline import step_path
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
@@ -20,6 +14,12 @@ from funnelup.utils.active_subspace import (
     Scalarization,
     compute_active_subspace_gradients,
 )
+from paper_cases.bnn_common.data import (
+    draw_gaussian,
+    load_data,
+    posterior_stochastic_parameter_file,
+)
+from paper_cases.bnn_common.embeddings import AS_SCALARIZATIONS
 
 # Scalarizations that compare the output with the data
 SCALARIZATIONS_WITH_DATA = ["mse"]

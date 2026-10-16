@@ -14,6 +14,3 @@ seed_xi_propagation: 7
 # Coverage of the shock region: faces within shock_half_width faces of the
 # steepest face
 shock_half_width: 3
-# Paper PDFs (fig_pdfs_paper.py): these N_feat, no test solves, no
-# augmentation
-paper_pdf_n_feat_list: [1, 5, 10, 50]

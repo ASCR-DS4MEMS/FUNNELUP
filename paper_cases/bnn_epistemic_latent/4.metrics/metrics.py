@@ -4,6 +4,10 @@ import shutil
 
 import numpy as np
 
+from demo.common.pipeline import step_path
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical
 from paper_cases.bnn_common.data import (
     draw_gaussian,
     load_data,
@@ -16,10 +20,6 @@ from paper_cases.bnn_common.metrics import (
     predictive_errors,
 )
 from paper_cases.bnn_common.training import method_arguments, run_name
-from demo.common.pipeline import step_path
-from funnelup import logger
-from funnelup.basicutilityc import ReadInput as ri
-from funnelup.functions.bnn_chi import BNN_CHI, BNN_CHI_Physical
 
 
 def main():

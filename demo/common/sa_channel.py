@@ -41,7 +41,7 @@ def sa_features(
     y_plus: np.ndarray, re_tau: float, state: np.ndarray, n_points: int
 ) -> np.ndarray:
     """Features of one solver state on n_points log-spaced y+ points, as in
-    demo/sa_mse/data_utils.py: wall point excluded, linear interpolation in
+    the calibration: wall point excluded, linear interpolation in
     y+.
 
     Parameters

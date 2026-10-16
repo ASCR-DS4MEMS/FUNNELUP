@@ -6,12 +6,6 @@ import numpy as np
 import optuna
 import torch
 
-from paper_cases.bnn_common.data import posterior_stochastic_parameter_file
-from paper_cases.bnn_common.training import (
-    load_training_data,
-    method_arguments,
-    run_name,
-)
 from demo.common.data_loaders import make_data_loader
 from demo.common.hpo import sample_hyperparameters
 from demo.common.normalization import (
@@ -27,6 +21,12 @@ from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerDistribution,
 )
 from funnelup.model.functional_encoder import FunctionalParametersEncoder
+from paper_cases.bnn_common.data import posterior_stochastic_parameter_file
+from paper_cases.bnn_common.training import (
+    load_training_data,
+    method_arguments,
+    run_name,
+)
 
 LEARNED_METHODS = ["mse"]
 

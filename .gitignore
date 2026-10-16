@@ -227,3 +227,6 @@ manuscript/
 paper_cases/data_resources/*
 !paper_cases/data_resources/README.md
 paper_cases/hpc/logs/
+
+# Outputs of the demo runs (run_all.sh)
+demo/*/outputs/

@@ -137,8 +137,8 @@ def main():
         activation_name=inp.activation_name,
         loss_fn=LOSSES[inp.loss],
         final_activation_name="bounded",
-        # Decoder output range: the prior box of the calibration (demo/sa_mse
-        # bounds) [0.6, 0.125, -1, 0.001, 1.75] to [1, 0.14, 1, 0.4, 2.5],
+        # Decoder output range: the prior box of the calibration
+        # [0.6, 0.125, -1, 0.001, 1.75] to [1, 0.14, 1, 0.4, 2.5],
         # widened by 10% of its range on each side, except where that crosses
         # a limit of the model: cb2 >= -1 (the diffusion term has a factor
         # 1 + cb2) and cw2 >= 0 (g = r + cw2 (r^6 - r) < 0 for r > 1 if

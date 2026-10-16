@@ -1,14 +1,14 @@
 import argparse
 import os
 
-from paper_cases.bnn_common.parameters import (
-    aleatoric_parameter_labels,
-    epistemic_parameter_labels,
-)
 from demo.common.qoi import qoi_names_lorenz63, qoi_names_sa
 from demo.common.tables import write_tables
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
+from paper_cases.bnn_common.parameters import (
+    aleatoric_parameter_labels,
+    epistemic_parameter_labels,
+)
 
 CASES_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

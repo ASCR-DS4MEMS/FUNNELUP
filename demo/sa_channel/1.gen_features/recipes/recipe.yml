@@ -23,7 +23,9 @@ n_feature_points: 100
 # Successful full-model solves to collect, in this order: train, test, val.
 # xi is drawn from one seeded stream until the total number of successful
 # solves is reached; failed xi are recorded and never retried.
-max_n_train_solves: 200
-max_n_test_solves: 200
-n_val_solves: 200
+# Demo: run_all.sh sets max_n_train_solves to N_FEAT; no test solves (the
+# test loss uses the train features, test_solves false)
+max_n_train_solves: 50
+max_n_test_solves: 0
+n_val_solves: 50
 seed_solves: 1

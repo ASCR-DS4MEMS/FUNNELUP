@@ -4,10 +4,10 @@ import os
 
 import numpy as np
 
-from paper_cases.bnn_common.figures import METHOD_LABELS, plot_parity_methods
 from demo.common.pipeline import step_path
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
+from paper_cases.bnn_common.figures import METHOD_LABELS, plot_parity_methods
 
 
 def main():

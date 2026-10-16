@@ -3,11 +3,11 @@ import os
 
 import numpy as np
 
+from demo.common.pipeline import step_path
+from funnelup.basicutilityc import ReadInput as ri
 from paper_cases.bnn_common.embeddings import AS_SCALARIZATIONS
 from paper_cases.bnn_common.figures import plot_active_subspaces
 from paper_cases.bnn_common.parameters import epistemic_parameter_labels
-from demo.common.pipeline import step_path
-from funnelup.basicutilityc import ReadInput as ri
 
 
 def main():

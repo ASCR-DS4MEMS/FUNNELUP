@@ -5,12 +5,12 @@ from matplotlib.patches import Patch
 from matplotlib.ticker import MaxNLocator
 from prettyPlot.plotting import plt, pretty_labels, pretty_legend
 
-from paper_cases.bnn_common.parameters import INPUT_NAMES
 from funnelup import logger
 from funnelup.utils.conditional_average import conditional_average
+from paper_cases.bnn_common.parameters import INPUT_NAMES
 
-# Number of bins of the conditional averages (demo/bnn_chi: 250, too noisy
-# for 100k inputs)
+# Number of bins of the conditional averages (250 in the first BNN study:
+# too noisy for 100k inputs)
 N_BINS = 50
 LABEL_COLORS = {"kernel": "tab:red", "bias": "tab:blue", "w_ale": "tab:green"}
 
@@ -202,7 +202,7 @@ def plot_parameter_bars(
     figures_path: str,
     stem: str,
 ):
-    """Parameter space, as in demo/bnn_chi: mean of p_xi and of the
+    """Parameter space: mean of p_xi and of the
     reconstructed xi'', per-parameter Gaussian KL(p_xi || xi''), and
     noise-to-signal ratio sigma / |mu| of both."""
     mu_reconstructed = np.mean(reconstructed, axis=0)

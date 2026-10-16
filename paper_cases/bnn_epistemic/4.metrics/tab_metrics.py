@@ -4,12 +4,12 @@ import os
 
 import numpy as np
 
-from paper_cases.bnn_common.figures import METHOD_LABELS
-from paper_cases.bnn_common.metrics import relative_moment_errors
 from demo.common.pipeline import step_path
 from demo.common.tables import single_cell, write_tables
 from funnelup import logger
 from funnelup.basicutilityc import ReadInput as ri
+from paper_cases.bnn_common.figures import METHOD_LABELS
+from paper_cases.bnn_common.metrics import relative_moment_errors
 
 ERRORS = ["mse_mean", "mse_std", "w1"]
 RELATIVE_ERRORS = ["rel_mean", "rel_std"]

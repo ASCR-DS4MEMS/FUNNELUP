@@ -70,9 +70,9 @@ def write_run_recipes(
     if run is not None:
         best_params = closest_best_params(case_folder, run)
         values = dict(values)
-        values["queued_params_file"] = os.path.relpath(
-            best_params, os.path.join(output, "3.train")
-        )
+        # Absolute paths: the output folder may be anywhere (e.g. a
+        # temporary folder behind a symbolic link)
+        values["queued_params_file"] = os.path.realpath(best_params)
     recipes = {}
     for step in steps:
         source = os.path.join(case_folder, step, "recipes", "recipe.yml")
@@ -107,8 +107,8 @@ def write_run_recipes(
                 elif "/" in value and os.path.exists(
                     os.path.join(source_step, value)
                 ):
-                    new_value = os.path.relpath(
-                        os.path.join(source_step, value), target_step
+                    new_value = os.path.realpath(
+                        os.path.join(source_step, value)
                     )
                 if new_value is not None:
                     line = f"{key}: {new_value}\n"

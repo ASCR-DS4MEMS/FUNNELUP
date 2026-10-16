@@ -5,8 +5,6 @@ import numpy as np
 import optuna
 import torch
 
-from paper_cases.bnn_common.data import posterior_stochastic_parameter_file
-from paper_cases.bnn_common.training import load_training_data, method_arguments
 from demo.common.hpo import make_objective
 from demo.common.normalization import (
     chi_variance_over_xi,
@@ -20,6 +18,11 @@ from funnelup.functions.stochastic_parameters_sampler import (
     StochasticParametersSamplerDistribution,
 )
 from funnelup.model.hyper_opt import run_study
+from paper_cases.bnn_common.data import posterior_stochastic_parameter_file
+from paper_cases.bnn_common.training import (
+    load_training_data,
+    method_arguments,
+)
 
 LEARNED_METHODS = ["mse"]
 
