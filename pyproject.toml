@@ -3,15 +3,14 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gonue"
+name = "funnelup"
 version = "0.1.0"
-description = "Goal-oriented Neural Uncertainty Embedding"
+description = "Fewer Uncertain inputs via Non-intrusive Neural Embedding of Local intermediate quantities, for Uncertainty Propagation"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
 dependencies = [
     "nox",
     "torch",
-    "torchvision",
     "numpy",
     "prettyPlot",
     "black",
@@ -21,9 +20,8 @@ dependencies = [
     "pytest",
     "pytest-cov",
     "optuna",
+    "pyyaml",
     "corner",
-    "numpyro",
-    "ruamel.yaml",
     "scikit-sundae",
     "seaborn",
     "channelrans1d@git+https://github.com/moprak-nrel/ChannelRANS1D.git@main",
@@ -33,6 +31,10 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 where = ["."]
+# The library, and the experiment code of demo/ and paper_cases/ (imported
+# by their scripts)
+include = ["funnelup*", "demo*", "paper_cases*"]
+exclude = ["paper_cases.data_resources*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

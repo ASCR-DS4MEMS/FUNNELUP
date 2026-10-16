@@ -1,4 +1,4 @@
-"""Tests for gonue/functions/bnn_chi_ale.py."""
+"""Tests for funnelup/functions/bnn_chi_ale.py."""
 
 import tempfile
 
@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 import torch
 
-from gonue.functions.bnn_chi import _n_weights
-from gonue.functions.bnn_chi_ale import (
+from funnelup.functions.bnn_chi import _n_weights
+from funnelup.functions.bnn_chi_ale import (
     BNN_CHI_ALE,
     N_HIDDEN,
     N_OUTPUT,

@@ -12,7 +12,7 @@ import pytest
 import torch
 from channelrans1d.sa import SpalartAllmaras
 
-from gonue.functions.sa import SpalartAllmaras_RHS
+from funnelup.functions.sa import SpalartAllmaras_RHS
 
 
 class TestSAComparison:

@@ -1,0 +1,62 @@
+import os
+
+import numpy as np
+import torch
+
+from demo.common.pipeline import (
+    load_embedding,
+    model_folder,
+    recipe_chain,
+    run_arguments,
+    run_name,
+    step_path,
+)
+from demo.common.propagation import run_ensemble
+from demo.common.qoi import qoi_burgers
+from funnelup import logger
+from funnelup.basicutilityc import ReadInput as ri
+from funnelup.simulators.burgers import Linear_Burgers_Simulator
+
+
+def main():
+    args = run_arguments("Embedded-model ensemble of one run")
+    inp = ri.basic_input(args.recipe)
+    train_recipe = step_path(args.recipe, inp.train_recipe)
+    recipes = recipe_chain(train_recipe)
+    name = run_name(args.n_feat, args.test_solves, args.aug)
+    propagation_path = step_path(args.recipe, inp.propagation_path)
+
+    # xi'' = g_dagger(g(xi)) on the ensemble A; it is compared with the full
+    # model on the independent ensemble B
+    full_A = np.load(os.path.join(propagation_path, "full_A.npz"))
+    stochastic_parameters = full_A["stochastic_parameters"]
+    model = load_embedding(
+        model_folder(train_recipe, name), recipes["inp_train"].loss
+    )
+    with torch.no_grad():
+        reconstructed = model(torch.Tensor(stochastic_parameters))
+    reconstructed = reconstructed.cpu().numpy().astype(np.float64)
+
+    simulator = Linear_Burgers_Simulator()
+
+    def solve(row):
+        x, u = simulator.simulate(w1=row[0], w2=row[1])
+        result = {
+            "x": x,
+            "u": u,
+            "feature_parameters": simulator.compute_feature_parameters(u),
+        }
+        qoi = qoi_burgers(x, u)
+        for key in qoi:
+            result[key] = qoi[key]
+        return result
+
+    logger.info(f"Run embedded {name}: {reconstructed.shape[0]} solves")
+    results = run_ensemble(solve, reconstructed)
+    output_file = os.path.join(propagation_path, f"embedded_{name}.npz")
+    np.savez(output_file, xi_original=stochastic_parameters, **results)
+    logger.info(f"Saved {output_file}")
+
+
+if __name__ == "__main__":
+    main()

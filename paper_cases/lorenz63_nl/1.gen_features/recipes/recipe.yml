@@ -1,0 +1,19 @@
+data_path: ../../data_resources/lorenz63_nl/1.gen_features/data_features
+
+# Uncertain input xi = (w1, w2) ~ U(stochastic_low, stochastic_high)
+stochastic_low: [0.0, 0.0]
+stochastic_high: [0.25, 0.25]
+
+# Trajectories on t in [0, t_final], from (x, y, z) = (1, 1, 1), sampled at
+# n_time_points equally spaced times (dt = 0.05: the QoI times are grid
+# points). The features are y at every time.
+t_final: 15.0
+n_time_points: 301
+
+# Successful full-model solves to collect, in this order: train, test, val.
+# xi is drawn from one seeded stream until the total number of successful
+# solves is reached; failed xi are recorded and never retried.
+max_n_train_solves: 200
+max_n_test_solves: 200
+n_val_solves: 200
+seed_solves: 1

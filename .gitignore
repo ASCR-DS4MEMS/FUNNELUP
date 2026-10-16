@@ -207,3 +207,28 @@ marimo/_lsp/
 __marimo__/
 
 .DS_Store
+*.npz
+*.png
+
+# Local results, archives and logs (not part of the release)
+hpc_results/
+archive/
+results_*.tar.gz
+log_failed/
+manuscript/
+# Editor swap files
+*.swp
+# Claude Code local settings
+.claude/settings.local.json
+# SA channel p_xi (40000 MCMC samples of the calibration), an input of the demo
+!demo/sa_channel/1.gen_features/data/posterior_samples.npz
+
+# Data and results of the paper cases: kept by the authors, not in the repository
+paper_cases/data_resources/*
+!paper_cases/data_resources/README.md
+paper_cases/hpc/logs/
+
+# Outputs of the demo runs (run_all.sh)
+demo/*/outputs/
+# SA solves of the regression test (demo/run_reg.sh)
+!demo/sa_channel/regression_fixture/features.npz

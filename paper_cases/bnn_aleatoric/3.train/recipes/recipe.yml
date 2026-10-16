@@ -1,0 +1,42 @@
+# Inputs and p_xi come from the data step
+data_recipe: ../1.data/recipes/recipe.yml
+# One folder per method (mse)
+hpo_path: ../../data_resources/bnn_aleatoric/3.train/hpo
+models_path: ../../data_resources/bnn_aleatoric/3.train/models
+n_trials: 50
+# The trials of a run are split over n_hpo_workers processes started
+# together (demo/common/hpo_parallel.sh), sharing one Optuna study
+n_hpo_workers: 10
+
+# Training features: all the train inputs. Test loss (logged after every
+# epoch and LBFGS step) on the first n_test_inputs_training test inputs x all
+# of a fixed pool of n_xi_test xi; LBFGS on a fixed pool of n_xi_lbfgs xi and
+# at most lbfgs_num_data train inputs. Pools smaller than in the other cases:
+# a test-loss evaluation on 100k inputs x 1024 xi takes about 17 s
+n_test_inputs_training: 10000
+n_xi_test: 256
+seed_xi_test: 3
+n_xi_lbfgs: 256
+seed_xi_lbfgs: 2
+
+# Architecture (hidden units, batch sizes and learning rate come from the
+# HPO); unbounded decoder output (p_xi is Gaussian)
+latent_dim: 1
+activation_name: tanh
+
+# Training loss and its weights per method; the chi term is divided by
+# E_s[Var_xi(chi)] (training inputs), so a loss of 1 is about that of an
+# embedding that ignores xi
+loss: mse
+loss_weights_mse: [0.0, 1.0]
+
+num_steps_adam: 10000
+num_steps_lbfgs: 1000
+lbfgs_num_data: 1000
+log_freq: 100
+save_freq: 100000
+seed_train: 42
+
+# CPU only by default, for reproducible runs
+enable_mps: false
+enable_cuda: false

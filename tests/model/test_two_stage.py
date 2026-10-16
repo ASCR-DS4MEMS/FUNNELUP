@@ -1,15 +1,16 @@
 import numpy as np
 import torch
 
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerArray,
+from funnelup.functions.polynomial import Poly_RHS
+from funnelup.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerArray,
 )
-from gonue.functions.polynomial import Poly_RHS
-from gonue.model.functional_encoder import (
+from funnelup.model.functional_encoder import (
     FunctionalParametersEncoder,
+    _collect_lbfgs_feature_parameters,
     learning_rate_schedule,
 )
-from gonue.model.loss import mse_loss
+from funnelup.model.loss import mse_loss
 
 
 def make_model(dtype):
@@ -25,7 +26,7 @@ def make_model(dtype):
 
 def make_sampler(dtype):
     posterior = np.random.uniform(low=-1.0, high=1.0, size=(200, 5))
-    return FunctionalParametersSamplerArray(posterior, dtype=dtype)
+    return StochasticParametersSamplerArray(posterior, dtype=dtype)
 
 
 def make_input_loader(dtype, num_data=256, batch_size=64):
@@ -54,9 +55,9 @@ def run_two_stage(dtype, log_folder, num_steps_lbfgs=2):
         train_data_loader=loader,
         num_epochs=2,
         learning_rate=1e-3,
-        batch_size_functional_parameters=32,
+        batch_size_stochastic_parameters=32,
         functional_rhs=Poly_RHS(),
-        functional_parameters_sampler=sampler,
+        stochastic_parameters_sampler=sampler,
         log_folder=log_folder,
         log_freq=2,
         save_freq=1000,
@@ -121,9 +122,9 @@ def test_lbfgs_disabled_by_default(tmp_path):
         train_data_loader=loader,
         num_epochs=2,
         learning_rate=1e-3,
-        batch_size_functional_parameters=32,
+        batch_size_stochastic_parameters=32,
         functional_rhs=Poly_RHS(),
-        functional_parameters_sampler=sampler,
+        stochastic_parameters_sampler=sampler,
         log_folder=log_folder,
         log_freq=2,
         save_freq=1000,
@@ -145,3 +146,28 @@ def test_learning_rate_schedule_single_epoch():
 if __name__ == "__main__":
     test_model_dtype()
     test_learning_rate_schedule_single_epoch()
+
+
+def test_collect_lbfgs_feature_parameters():
+    # 10 entries in batches of 4 with drop_last: a pass over the loader
+    # yields only 8 of them
+    dataset_values = torch.arange(10, dtype=torch.float32).reshape(-1, 1)
+    loader = torch.utils.data.DataLoader(
+        torch.utils.data.TensorDataset(dataset_values),
+        batch_size=4,
+        shuffle=True,
+        drop_last=True,
+    )
+    all_entries = _collect_lbfgs_feature_parameters(loader, None)
+    assert torch.equal(all_entries, dataset_values)
+    # an integer not smaller than the dataset also gives every entry
+    for lbfgs_num_data in [10, 50]:
+        all_entries = _collect_lbfgs_feature_parameters(loader, lbfgs_num_data)
+        assert torch.equal(all_entries, dataset_values)
+
+    # an integer keeps lbfgs_num_data distinct entries of a shuffled pass
+    torch.manual_seed(0)
+    subset = _collect_lbfgs_feature_parameters(loader, 6)
+    assert subset.shape == (6, 1)
+    assert torch.unique(subset).shape[0] == 6
+    assert not torch.equal(subset, dataset_values[:6])

@@ -62,7 +62,7 @@ def run_lint(session: nox.Session) -> None:
         "--target-version",
         "py314",
         "--exclude",
-        "log",
+        "log|archive",
         ".",
     ]
     isort_command = [
@@ -79,6 +79,8 @@ def run_lint(session: nox.Session) -> None:
         "--use-parentheses",
         "--skip",
         "log",
+        "--skip",
+        "archive",
         ".",
     ]
 
@@ -123,7 +125,7 @@ def run_pytest(session: nox.Session) -> None:
 
     """
 
-    package = importlib.util.find_spec("gonue")
+    package = importlib.util.find_spec("funnelup")
     coverage_folder = os.path.dirname(package.origin)
 
     if "no-reports" in session.posargs:
@@ -135,7 +137,7 @@ def run_pytest(session: nox.Session) -> None:
     else:
         command = [
             "pytest",
-            "--cov=gonue",
+            "--cov=funnelup",
             "--cov-report=html:reports/htmlcov",
             "--cov-report=xml:reports/coverage.xml",
             "--junitxml=reports/junit.xml",

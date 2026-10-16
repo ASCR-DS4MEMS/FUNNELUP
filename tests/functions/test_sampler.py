@@ -1,7 +1,7 @@
 import numpy as np
 
-from gonue.functions.functional_parameters_sampler import (
-    FunctionalParametersSamplerArray,
+from funnelup.functions.stochastic_parameters_sampler import (
+    StochasticParametersSamplerArray,
 )
 
 
@@ -12,7 +12,7 @@ def make_posterior():
 
 def test_sampler_array():
     posterior = make_posterior()
-    func_param_sampler = FunctionalParametersSamplerArray(posterior)
+    func_param_sampler = StochasticParametersSamplerArray(posterior)
     samples_1 = func_param_sampler.sample(1)
     assert samples_1.shape == (1, 5)
     assert (

@@ -1,0 +1,12 @@
+# Inputs and p_xi come from the data step
+data_recipe: ../1.data/recipes/recipe.yml
+embeddings_path: ../../data_resources/bnn_epistemic/2.embed_analytical/embeddings
+
+# Active subspaces (one per scalarization of the BNN output over the inputs:
+# mean and mse): gradient matrix of n_as_weight_samples draws
+# of xi, each scalarized over all the training inputs of the learned
+# embeddings (with their outputs for mse); d = 1 active
+# direction. About 0.25 s (epistemic) or 0.4 s (aleatoric) per draw and
+# scalarization
+n_as_weight_samples: 2000
+seed_as: 4

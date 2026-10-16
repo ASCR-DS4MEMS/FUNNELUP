@@ -1,0 +1,24 @@
+# Models and p_xi come from the training step
+train_recipe: ../3.train/recipes/recipe.yml
+propagation_path: ../../data_resources/sa_channel/5.propagation/propagation
+metrics_path: ../../data_resources/sa_channel/5.propagation/propagation_metrics
+figures_path: ../../data_resources/sa_channel/5.propagation/figures
+
+# Two independent ensembles of n_propagation_samples xi each (A, then B),
+# rows of the posterior samples. Full model on A and on B (MC noise floor),
+# collapsed input (one solve at the mean of the A and B xi), embedded model on
+# xi'' = g_dagger(g(xi_A)). Every ensemble is compared with the full model on
+# B. Same solver settings as 1.gen_features.
+n_propagation_samples: 200
+seed_xi_propagation: 7
+
+# QoIs: U+ and nu_t* at these y+ (interpolation in log y+ on the solver grid)
+y_plus_targets: [100, 1000]
+# Paper tables vs N_feat (tab_propagation.py): propagation_vs_Nfeat (aug
+# none) and propagation_vs_Nfeat_transient at this d, without test solves
+paper_latent_dim: 3
+# Paper PDFs vs d (fig_pdfs_paper.py, manuscript Fig. 12 top): at this N_feat,
+# no test solves, aug none
+paper_n_feat: 1
+# Paper PDFs vs N_feat (fig_pdfs_paper.py): these N_feat at paper_latent_dim
+paper_pdf_n_feat_list: [1, 5, 10, 50]

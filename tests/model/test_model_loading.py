@@ -2,9 +2,9 @@ import os
 
 import torch
 
-from gonue.model.functional_encoder import FunctionalParametersEncoder
-from gonue.model.loss import mse_loss
-from gonue.utils.torch_utils import find_best_checkpoint, save_model
+from funnelup.model.functional_encoder import FunctionalParametersEncoder
+from funnelup.model.loss import mse_loss
+from funnelup.utils.torch_utils import find_best_checkpoint, save_model
 
 
 def _write_test_loss(log_folder, rows):
@@ -84,3 +84,50 @@ def test_from_log_folder_round_trip(tmp_path):
     w = torch.randn(5, 12)
     with torch.no_grad():
         assert torch.allclose(model(w), reloaded(w), atol=1e-7)
+
+
+def test_checkpoint_carries_standardization(tmp_path):
+    """The moments of p_xi are buffers: a reloaded model standardizes with
+    them without any other file."""
+    log = str(tmp_path)
+    torch.manual_seed(0)
+    model = FunctionalParametersEncoder(
+        data_dim=3,
+        latent_dim=1,
+        hidden_units=[8],
+        activation_name="tanh",
+        loss_fn=mse_loss,
+        stochastic_mean=torch.tensor([1.0, -2.0, 50.0]),
+        stochastic_std=torch.tensor([0.1, 3.0, 20.0]),
+    )
+    save_model(
+        step=0,
+        model=model,
+        log_folder=log,
+        save_model_attributes=True,
+        attributes_dict=model.attributes_dict,
+    )
+    save_model(
+        step=0,
+        model=model,
+        log_folder=log,
+        suffix_bypass="final",
+        save_model_attributes=False,
+    )
+    _write_test_loss(log, [(0, 1.0)])
+
+    checkpoint = torch.load(
+        os.path.join(log, "model_final.pt"), weights_only=True
+    )
+    assert torch.equal(
+        checkpoint["encoder.standardizer.std"], torch.tensor([0.1, 3.0, 20.0])
+    )
+    assert torch.equal(
+        checkpoint["decoder.bounder.mean"], torch.tensor([1.0, -2.0, 50.0])
+    )
+    reloaded = FunctionalParametersEncoder.from_log_folder(
+        log, loss_fn=mse_loss
+    )
+    w = torch.randn(5, 3) * 10
+    with torch.no_grad():
+        assert torch.allclose(model(w), reloaded(w), atol=1e-6)

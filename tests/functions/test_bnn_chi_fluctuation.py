@@ -2,13 +2,13 @@ import numpy as np
 import pytest
 import torch
 
-from gonue.functions.bnn_chi import (
+from funnelup.functions.bnn_chi import (
     _OTPT_SCALE,
     BNN_CHI,
     BNN_CHI_Physical,
     _n_weights,
 )
-from gonue.functions.bnn_chi_fluctuation import BNN_CHI_Fluctuation
+from funnelup.functions.bnn_chi_fluctuation import BNN_CHI_Fluctuation
 
 D_X, D_H, N_H, D_Y = 10, 4, 2, 1
 N_W = _n_weights(D_X, D_H, N_H, D_Y)
