@@ -54,7 +54,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install --upgrade nox
-          pip install .
 
       - name: Code format
         run: nox -s linter
@@ -83,7 +82,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-          cache: 'pip'
 
       - name: Cache Nox
         uses: actions/cache@v4
@@ -91,16 +89,34 @@ jobs:
           path: .nox
           key: ${{ runner.os }}-test-nox-${{ hashFiles('noxfile.py', 'setup.py') }}
 
+      - name: Cache environment
+        # The installed dependencies (with the default, CUDA build of torch),
+        # rebuilt when pyproject.toml changes; ChannelRANS1D (git main) is
+        # refreshed only then too
+        id: cache-venv
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: ${{ runner.os }}-py${{ matrix.python-version }}-venv-${{ hashFiles('pyproject.toml') }}
+
       - name: Install
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install --upgrade nox
-          pip install .
+          if [ "${{ steps.cache-venv.outputs.cache-hit }}" != "true" ]; then
+            python -m venv .venv
+            .venv/bin/python -m pip install --upgrade pip nox
+            .venv/bin/pip install .
+          else
+            # Dependencies from the cache: reinstall this package only
+            .venv/bin/pip install --no-deps --force-reinstall .
+          fi
+          echo "$PWD/.venv/bin" >> $GITHUB_PATH
 
       - name: Pytest
         env:
           MPLBACKEND: Agg
-        run: nox -s tests -- no-reports
+        run: |
+          export PATH="$PWD/.venv/bin:$PATH"
+          nox -s tests -- no-reports
 
 
   Regression-FUNNELUP:
@@ -124,15 +140,34 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-          cache: 'pip'
+
+      - name: Cache environment
+        # The installed dependencies (with the default, CUDA build of torch),
+        # rebuilt when pyproject.toml changes; ChannelRANS1D (git main) is
+        # refreshed only then too
+        id: cache-venv
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: ${{ runner.os }}-py${{ matrix.python-version }}-venv-${{ hashFiles('pyproject.toml') }}
 
       - name: Install
         # Editable install: the demo scripts import demo.common
         run: |
-          python -m pip install --upgrade pip
-          pip install -e .
+          if [ "${{ steps.cache-venv.outputs.cache-hit }}" != "true" ]; then
+            python -m venv .venv
+            .venv/bin/python -m pip install --upgrade pip
+            .venv/bin/pip install -e .
+          else
+            # Dependencies from the cache: reinstall this package only
+            .venv/bin/pip install --no-deps -e .
+          fi
+          echo "$PWD/.venv/bin" >> $GITHUB_PATH
 
       - name: Demo regression test
         env:
           MPLBACKEND: Agg
-        run: bash demo/run_reg.sh
+        run: |
+          export PATH="$PWD/.venv/bin:$PATH"
+          python -c "import funnelup, demo.common.pipeline"
+          bash demo/run_reg.sh

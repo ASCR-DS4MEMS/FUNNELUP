@@ -11,7 +11,6 @@ requires-python = ">=3.11"
 dependencies = [
     "nox",
     "torch",
-    "torchvision",
     "numpy",
     "prettyPlot",
     "black",
@@ -21,9 +20,8 @@ dependencies = [
     "pytest",
     "pytest-cov",
     "optuna",
+    "pyyaml",
     "corner",
-    "numpyro",
-    "ruamel.yaml",
     "scikit-sundae",
     "seaborn",
     "channelrans1d@git+https://github.com/moprak-nrel/ChannelRANS1D.git@main",
