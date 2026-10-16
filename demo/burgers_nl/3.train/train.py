@@ -31,7 +31,9 @@ from funnelup.model.functional_encoder import FunctionalParametersEncoder
 def main():
     args = run_arguments("Train the embedding of one run")
     inp = ri.basic_input(args.recipe)
-    assert inp.loss in LOSSES, f"Unknown loss {inp.loss}"
+    assert (
+        inp.loss in LOSSES
+    ), f"loss {inp.loss}: only mse (LOSSES in demo/common/pipeline.py)"
     data = load_training_data(
         args.recipe, args.n_feat, args.test_solves, args.aug
     )

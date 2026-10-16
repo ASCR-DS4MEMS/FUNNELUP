@@ -35,7 +35,9 @@ def main():
         "Train the embedding of one method", LEARNED_METHODS
     )
     inp = ri.basic_input(args.recipe)
-    assert inp.loss in LOSSES, f"Unknown loss {inp.loss}"
+    assert (
+        inp.loss in LOSSES
+    ), f"loss {inp.loss}: only mse (LOSSES in demo/common/pipeline.py)"
     data_recipe = step_path(args.recipe, inp.data_recipe)
     functional_rhs = BNN_CHI_ALE.from_file(
         posterior_stochastic_parameter_file(data_recipe)

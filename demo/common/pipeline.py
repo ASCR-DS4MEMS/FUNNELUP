@@ -8,12 +8,14 @@ from demo.common.augmentation import augment_features
 from demo.common.seeding import set_seed
 from funnelup.basicutilityc import ReadInput as ri
 from funnelup.model.functional_encoder import FunctionalParametersEncoder
-from funnelup.model.loss import moment_match_loss, mse_loss, wass_loss
+from funnelup.model.loss import mse_loss
 
+# Training losses of the pipelines: mse only. The chi term of the loss is
+# normalized by E_s[Var_xi(chi)] (normalized_loss_weights), defined for
+# loss_weights [xi term, chi term]; the moment-matching and Wasserstein
+# losses of funnelup.model.loss have more terms, with other scalings.
 LOSSES = {
     "mse": mse_loss,
-    "moment_match": moment_match_loss,
-    "wass": wass_loss,
 }
 
 

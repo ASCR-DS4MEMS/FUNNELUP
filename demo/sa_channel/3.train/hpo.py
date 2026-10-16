@@ -37,7 +37,9 @@ def main():
         latent_dim=True,
     )
     inp = ri.basic_input(args.recipe)
-    assert inp.loss in LOSSES, f"Unknown loss {inp.loss}"
+    assert (
+        inp.loss in LOSSES
+    ), f"loss {inp.loss}: only mse (LOSSES in demo/common/pipeline.py)"
     recipes = recipe_chain(args.recipe)
     posterior_samples = load_posterior_samples(
         recipes["gen_features"], recipes["inp_features"]
