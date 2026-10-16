@@ -33,6 +33,10 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 where = ["."]
+# The library, and the experiment code of demo/ and paper_cases/ (imported
+# by their scripts)
+include = ["funnelup*", "demo*", "paper_cases*"]
+exclude = ["paper_cases.data_resources*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
