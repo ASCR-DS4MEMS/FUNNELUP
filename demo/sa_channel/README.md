@@ -116,10 +116,10 @@ takes the same `sweep` or `variations` argument, except those of steps 1 and
   run their solves in parallel, one process per task of the Slurm job
   (`SLURM_NPROCS`), each with one thread of every math library
   (`demo/common/solve_launcher.sh`); the results are the same as in serial.
-  Outside Slurm the solves are serial. The HPO of a run is split over
+  Outside Slurm they are serial, unless `N_WORKERS=<n>` (n solves at a time). The HPO of a run is split over
   `n_hpo_workers` (10) processes sharing its Optuna study, each pinned to its
-  own cores (`demo/common/hpo_parallel.sh`). The jobs are in `hpc/` (see
-  `hpc/README.md`).
+  own cores (`demo/common/hpo_parallel.sh`).
+  Reruns on a Slurm system: `paper_cases/hpc/README.md`.
 - Steps 3, 4 and 5 (`propagate_embedded.py` onward) are independent across
   runs: submit them as separate jobs.
 - `train.py` stops if `models/<name>` exists; remove or rename old runs first.

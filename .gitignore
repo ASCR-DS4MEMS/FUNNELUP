@@ -215,7 +215,6 @@ hpc_results/
 archive/
 results_*.tar.gz
 log_failed/
-hpc/logs/
 manuscript/
 # Editor swap files
 *.swp
