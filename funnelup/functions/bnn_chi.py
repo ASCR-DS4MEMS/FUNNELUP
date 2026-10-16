@@ -294,7 +294,8 @@ class BNN_CHI(nn.Module):
         D_Y: int = 1,
         dtype: torch.dtype = torch.float32,
     ) -> "BNN_CHI":
-        """Load BNN_CHI from an .npz file obtained by ``bnn_utils/extract_posterior.py``.
+        """Load BNN_CHI from an .npz file obtained by
+        ``paper_cases/bnn_common/extract_posterior.py``.
         (so that we don't always pass numpy arrays)
 
         Parameters
