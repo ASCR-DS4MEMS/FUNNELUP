@@ -64,8 +64,44 @@ d = 2-5, 10, 20.
 
 ## Rerunning
 
-The scripts of `make_paper_figures.sh` only read the stored results. To
-retrain a model, redo an HPO or rerun a whole case, use the rerun tool
-(`paper_cases/rerun.py`, see below), which writes to new folders and never
-overwrites the stored results. Do not run the `run.sh` scripts of the BNN
-steps directly: their recipes write to the stored results.
+`paper_cases/rerun.py` reruns the runs of a case without touching the
+stored results: it copies the paper recipes into
+`data_resources/<case>/reruns/<tag>/` (an existing tag is refused), with
+the outputs there, and runs the commands of the pipeline steps. From the
+repository root:
+
+    # Retrain one run with its stored best hyperparameters, then its metrics
+    # and propagation (about 2 min for Lorenz 63 or Burgers on a laptop)
+    python paper_cases/rerun.py lorenz63_lin --tag check --mode retrain \
+        --runs N_feat_1_test_solves_false_aug_false
+
+    # New hyperparameter search (50 trials, or --n_trials) for every run of
+    # a case, 4 runs at a time
+    python paper_cases/rerun.py burgers_nl --tag new_hpo --mode hpo -j 4
+
+    # Everything from new full-model solves; SA solves 8 at a time
+    N_WORKERS=8 python paper_cases/rerun.py sa_channel --tag full --mode full
+
+| Option | Meaning |
+|---|---|
+| `--mode retrain` | train with `3.train/best_params` (no HPO), then metrics and propagation; the stored features, splits and full-model reference ensembles are reused |
+| `--mode hpo` | a new HPO per run, training with its best trial, metrics and propagation |
+| `--mode full` | every step, from new full-model solves (or, for the BNN, new input subsets and analytical embeddings) |
+| `--runs <run> ...` | runs to redo (default: every stored run of the case, the folder names of `3.train/best_params/`) |
+| `-j N` | N runs at a time (default 1: serial) |
+| `--n_trials`, `--hpo_workers` | HPO trials per run and HPO processes per run (SA and BNN) |
+| `--dry_run` | print the commands only |
+| `N_WORKERS=<n>` (environment) | SA full-model solves n at a time (default: serial, or the tasks of a Slurm job) |
+
+Cases: `lorenz63_lin`, `lorenz63_nl`, `burgers_lin`, `burgers_nl`,
+`sa_channel`, `bnn_epistemic`, `bnn_aleatoric`, `bnn_epistemic_latent`. The
+outputs of a rerun (`3.train/models`, `4.metrics/metrics`,
+`5.propagation/propagation`, figures, tables, `logs/`, and `rerun.json` with
+the command and the git commit) have the layout of the stored results; the
+figure scripts take the rerun recipes
+(`data_resources/<case>/reruns/<tag>/<step>/recipes/recipe.yml`) in place of
+the paper recipes. On a Slurm system, see `hpc/README.md`.
+
+A retrained model reproduces the stored one to round-off, not bit for bit,
+on another machine (see `hpc/README.md`). Do not run the `run.sh` scripts of
+the BNN steps directly: their recipes write to the stored results.

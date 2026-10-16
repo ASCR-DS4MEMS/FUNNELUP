@@ -227,3 +227,4 @@ manuscript/
 # Data and results of the paper cases: kept by the authors, not in the repository
 paper_cases/data_resources/*
 !paper_cases/data_resources/README.md
+paper_cases/hpc/logs/
