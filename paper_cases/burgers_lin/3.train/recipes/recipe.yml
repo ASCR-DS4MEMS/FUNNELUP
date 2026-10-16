@@ -1,0 +1,50 @@
+# Splits (and, through them, the features step) come from the data split
+split_recipe: ../2.data_split/recipes/recipe.yml
+# One folder per run, named N_feat_<n>_test_solves_<bool>_aug_<bool>
+hpo_path: ../../data_resources/burgers_lin/3.train/hpo
+models_path: ../../data_resources/burgers_lin/3.train/models
+n_trials: 50
+
+# Stochastic parameters xi: Adamax draws new xi from p_xi at every step. The
+# test loss uses all of a fixed test pool for every test batch (no
+# resampling), LBFGS a fixed train pool (different seeds, so the pools
+# differ)
+n_xi_test: 1024
+seed_xi_test: 3
+n_xi_lbfgs: 256
+seed_xi_lbfgs: 2
+
+# Augmentation (--aug true): augmentation_factor times as many synthetic
+# points as recorded train points, noise U(-a, a) with
+# a = noise_magnitude * range of the recorded train features
+augmentation_factor: 4
+noise_magnitude: 0.5
+seed_augmentation: 5
+
+# Architecture (hidden units, batch sizes and learning rate come from the HPO)
+latent_dim: 1
+activation_name: tanh
+
+# Training loss: mse, moment_match or wass
+loss: mse
+# The chi term is divided by E_s[Var_xi(chi)] (training features), so a
+# loss of 1 is about that of an embedding that ignores xi
+loss_weights: [0.0, 1.0]
+
+# num_steps_adam Adamax steps (whatever the number of training features),
+# then num_steps_lbfgs LBFGS steps on at most lbfgs_num_data train features:
+# a random subset of the training features (synthetic ones included with
+# --aug true) if there are more, all of them otherwise (null: all of them).
+# The test loss is evaluated at the end of every epoch.
+num_steps_adam: 10000
+num_steps_lbfgs: 1000
+# LBFGS pools (lbfgs_num_data features x n_xi_lbfgs xi) reduced from
+# 10000 x 1024: LBFGS dominated the training cost (2026-10-02)
+lbfgs_num_data: 2000
+log_freq: 100
+save_freq: 100000
+seed_train: 42
+
+# CPU only by default, for reproducible runs
+enable_mps: false
+enable_cuda: false

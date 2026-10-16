@@ -22,14 +22,15 @@ Methods (same metrics for all; each yields `xi''`):
   `W` the leading eigenvector of the covariance of the gradients of a
   scalarization of the output over all the training inputs (the same as
   the learned embeddings), for 2000 draws of `xi`: the mean (`as_mean`) or
-  the mean squared error against the data (`as_mse`), as in
-  `demo/bnn_chi_ale/as`;
+  the mean squared error against the data (`as_mse`);
 - `mse`: encoder/decoder trained with the loss `L` (unbounded decoder).
 
 ## Steps
 
 Each step folder holds its scripts, `recipes/recipe.yml` and `run.sh`. Paths
-in a recipe are relative to its step folder. Run every command from its step
+in a recipe are relative to its step folder; the outputs of step `<step>` are
+in `paper_cases/data_resources/<case>/<step>/` (the stored results, see
+`paper_cases/data_resources/README.md`). Run every command from its step
 folder; `<method>` is one of the methods above.
 
 | Step | Commands | Output |
@@ -39,7 +40,10 @@ folder; `<method>` is one of the methods above.
 | 3. HPO and training | `python hpo.py recipes/recipe.yml --method mse`, then `python train.py recipes/recipe.yml --method ...` | `hpo/<method>/`, `models/<method>/` (`model_best.pt`, `test_loss.csv`, `run.json`) |
 | 4. Metrics and figures | `python metrics.py recipes/recipe.yml --method <method>` and `python fig_method.py recipes/recipe.yml --method <method>`, then `python fig_active_subspace.py recipes/recipe.yml` `python tab_metrics.py recipes/recipe.yml` and `python fig_parity_paper.py recipes/recipe.yml` | `metrics/<method>.json`, `metrics/<method>_moments.npz`, `metrics/metrics.csv` (one row per method plus the noise floor: L, L_inf, absolute and relative errors), `metrics/metrics.tex` (paper table: relative MSE (%) of the mean and std of chi, W1; NUE, AS-Mean, AS-MSE, NSR, SNR), `figures/parity_{mean,std}_paper` (paper: NUE and the baseline of `parity_baselines` with the lowest W1, side by side), `figures/parity_<method>`, `figures/conditional_<method>_{mean,std}` (vs each of the 10 inputs), `figures/parameters_<method>` (mean, KL and NSR per parameter), `figures/active_subspace_{eigenvalues,directions}` |
 
-Everything in sequence: `bash run_all.sh`.
+Everything in sequence: `bash run_all.sh`. **The recipes write to the stored
+results**: the paper outputs only read them (`bash
+paper_cases/make_paper_figures.sh`); to rerun a step, use the rerun tool of
+`paper_cases/README.md`, which writes elsewhere.
 
 ## What is computed
 

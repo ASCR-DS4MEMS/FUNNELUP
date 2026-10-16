@@ -9,7 +9,7 @@ figures_path: ../../data_resources/bnn_epistemic_latent/4.metrics/figures
 methods: [mse]
 # Embedding dimensions of the table (one run mse_d_<d> each; d = 1 is the
 # mse run of bnn_epistemic)
-latent_dims: [2, 3, 4, 5, 10, 20, 40]
+latent_dims: [2, 3, 4, 5, 10, 20]
 
 # L and L_inf: n_xi_val new xi x all validation inputs
 n_xi_val: 1000

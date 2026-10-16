@@ -1,0 +1,14 @@
+# Models, splits and p_xi come from the training step
+train_recipe: ../3.train/recipes/recipe.yml
+metrics_path: ../../data_resources/burgers_lin/4.metrics/metrics
+figures_path: ../../data_resources/burgers_lin/4.metrics/figures
+
+# Validation xi: n_xi_val new draws from p_xi; L and L_inf use them against
+# all validation features (the val solves of 1.gen_features)
+n_xi_val: 1000
+seed_xi_val: 6
+# Number of validation features per batch when computing L and L_inf
+# (every batch uses all the validation xi)
+batch_size_features: 1024
+# Shock region: faces within shock_half_width faces of the steepest face
+shock_half_width: 3

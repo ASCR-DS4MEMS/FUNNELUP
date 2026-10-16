@@ -1,0 +1,7 @@
+# Solves and their roles (train, test, val counts) come from the features step
+gen_features_recipe: ../1.gen_features/recipes/recipe.yml
+split_path: ../../data_resources/lorenz63_nl/2.data_split/data_splits
+
+# One split per value: the first n_feat train solves and the first n_feat
+# test solves; the val solves are the same for every n_feat
+n_feat_list: [1, 5, 10, 50]

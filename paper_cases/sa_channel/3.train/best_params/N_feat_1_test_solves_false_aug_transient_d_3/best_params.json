@@ -1,0 +1,10 @@
+{
+  "best_value": 0.005001506302505732,
+  "best_params": {
+    "start_units_hidden": 32,
+    "num_hidden": 2,
+    "learning_rate": 0.0005491127887918854,
+    "batch_size_features": 128,
+    "batch_size_stochastic_parameters": 128
+  }
+}
