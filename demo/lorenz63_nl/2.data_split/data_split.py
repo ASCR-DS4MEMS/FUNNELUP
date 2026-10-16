@@ -37,7 +37,11 @@ def main():
 
     for n_feat in inp.n_feat_list:
         assert n_feat <= n_train, f"n_feat={n_feat} > {n_train} train solves"
-        assert n_feat <= n_test, f"n_feat={n_feat} > {n_test} test solves"
+        # No test solves (max_n_test_solves: 0): the runs test on the train
+        # features (test_solves false) and the test split is empty
+        assert (
+            n_test == 0 or n_feat <= n_test
+        ), f"n_feat={n_feat} > {n_test} test solves"
         folder = split_folder(args.recipe, inp.split_path, n_feat)
         os.makedirs(folder, exist_ok=True)
         shutil.copy(args.recipe, os.path.join(folder, "recipe.yml"))
@@ -45,8 +49,10 @@ def main():
         for split_name in ["train", "test", "val"]:
             if split_name == "val":
                 n_split = n_val
-            elif split_name in ["train", "test"]:
+            elif split_name == "train":
                 n_split = n_feat
+            elif split_name == "test":
+                n_split = min(n_feat, n_test)
             start = first_solve[split_name]
             solves = slice(start, start + n_split)
             output_file = os.path.join(folder, f"{split_name}.npz")

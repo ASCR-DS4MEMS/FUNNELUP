@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 
 import numpy as np
@@ -333,6 +334,10 @@ def load_training_data(
         split["train"]["feature_parameters"]
     )
     if test_solves:
+        assert split["test"]["feature_parameters"].shape[0] > 0, (
+            "test_solves true but the split has no test solves "
+            "(max_n_test_solves: 0)"
+        )
         feature_parameters_test = flatten_solves(
             split["test"]["feature_parameters"]
         )
@@ -404,3 +409,16 @@ def model_folder(train_recipe: str, name: str) -> str:
     inp_train = ri.basic_input(train_recipe)
     folder = os.path.join(step_path(train_recipe, inp_train.models_path), name)
     return folder
+
+
+def queued_params(recipe: str, inp) -> dict | None:
+    """Hyperparameters of the first HPO trial (warm start), from the
+    optional recipe key queued_params_file (a best_params.json, path
+    relative to the step folder); None without that key."""
+    queued_params_file = getattr(inp, "queued_params_file", None)
+    if queued_params_file is None:
+        params = None
+    else:
+        with open(step_path(recipe, queued_params_file)) as f:
+            params = json.load(f)["best_params"]
+    return params

@@ -14,6 +14,7 @@ from demo.common.pipeline import (
     draw_rows,
     load_posterior_samples,
     load_training_data,
+    queued_params,
     recipe_chain,
     run_arguments,
     run_name,
@@ -120,6 +121,7 @@ def main():
         study_name=name,
         storage_folder=hpo_folder,
         n_trials=n_trials_worker,
+        queued_params=queued_params(args.recipe, inp),
         sampler=sampler,
     )
 

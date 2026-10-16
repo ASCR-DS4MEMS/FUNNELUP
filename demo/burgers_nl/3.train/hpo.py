@@ -12,6 +12,7 @@ from demo.common.normalization import (
 from demo.common.pipeline import (
     LOSSES,
     load_training_data,
+    queued_params,
     run_arguments,
     run_name,
     step_path,
@@ -87,6 +88,7 @@ def main():
         study_name=name,
         storage_folder=hpo_folder,
         n_trials=inp.n_trials,
+        queued_params=queued_params(args.recipe, inp),
     )
 
 
