@@ -145,6 +145,15 @@ def _extract_from_unsplit(
     return w_mean_mu, w_std_mu, w_mean_sigma, w_std_sigma
 
 
+# Where the BNN recipes read the posterior (p_xi):
+# paper_cases/data_resources/bnn_utils
+DEFAULT_OUTPUT_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "data_resources",
+    "bnn_utils",
+)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Extract BNN posterior from a TF/TFP checkpoint."
@@ -154,9 +163,16 @@ def main() -> None:
         required=True,
         help="Path to the TF checkpoint prefix (without .index / .data extension).",
     )
+    parser.add_argument(
+        "--output",
+        default=DEFAULT_OUTPUT_DIR,
+        help="Folder of bestLRM10D_posterior.npz (default: "
+        "paper_cases/data_resources/bnn_utils, read by the BNN recipes).",
+    )
     args = parser.parse_args()
 
-    out_dir = os.path.dirname(os.path.abspath(__file__))
+    out_dir = args.output
+    os.makedirs(out_dir, exist_ok=True)
 
     print("Building model ...")
     model = _build_unsplit_bnn()

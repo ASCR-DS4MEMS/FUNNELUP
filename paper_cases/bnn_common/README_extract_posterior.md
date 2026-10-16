@@ -22,7 +22,7 @@ conda deactivate
 ```bash
 conda activate tfenv
 
-python paper_cases/data_resources/bnn_utils/extract_posterior.py \
+python paper_cases/bnn_common/extract_posterior.py \
     --checkpoint  paper_cases/data_resources/bnn_utils/checkpoint/best/best/best
 
 conda deactivate
