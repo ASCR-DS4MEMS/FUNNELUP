@@ -230,3 +230,5 @@ paper_cases/hpc/logs/
 
 # Outputs of the demo runs (run_all.sh)
 demo/*/outputs/
+# SA solves of the regression test (demo/run_reg.sh)
+!demo/sa_channel/regression_fixture/features.npz
