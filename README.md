@@ -38,3 +38,8 @@ The unmodified solver then propagates the uncertainty of `g_dagger(g(xi))`.
     bash demo/burgers_lin/run_all.sh                 # a few minutes
     N_FEAT=1 bash demo/lorenz63_nl/run_all.sh        # embedding from one solve
     bash demo/run_reg.sh                             # every case, tiny settings
+
+
+## Reference
+
+SWR 17-016
